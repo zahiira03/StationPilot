@@ -3,6 +3,7 @@ package com.aza.stationmanagement.entities;
 import com.aza.stationmanagement.entities.enums.AlertSeverity;
 import com.aza.stationmanagement.entities.enums.AlertStatus;
 import com.aza.stationmanagement.entities.enums.AlertType;
+import com.aza.stationmanagement.entities.enums.Unit;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -57,8 +58,9 @@ public class Alert {
     @Column(name = "expected_value")
     private double expectedValue;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "unit")
-    private String unit;
+    private Unit unit;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
