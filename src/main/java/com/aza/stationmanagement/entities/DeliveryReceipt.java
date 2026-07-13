@@ -1,21 +1,13 @@
 package com.aza.stationmanagement.entities;
 
 import com.aza.stationmanagement.entities.enums.DeliveryStatus;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "delivery_receipts")
@@ -34,8 +26,11 @@ public class DeliveryReceipt {
     @Column(name = "delivery_date")
     private LocalDateTime deliveryDate;
 
-    @Column(name = "delivered_volume")
-    private double deliveredVolume;
+    @Column(name = "supplier_Delivery_Note")
+    private String supplierDeliveryNote;
+
+    @Column(name = "truck_Plate_Number")
+    private String truckPlateNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "delivery_status")
@@ -45,4 +40,18 @@ public class DeliveryReceipt {
     @ManyToOne
     @JoinColumn(name = "supplier_id", nullable = false)
     private Supplier supplier;
+
+    @OneToMany(mappedBy = "deliveryReceipt",cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ReceptionDetail> receptionDetails;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "grade_id", nullable = false)
+    private Grade grade;
+
+
+    public void  addreceptionDetail(ReceptionDetail receptionDetail){
+        receptionDetails.add(receptionDetail);
+        receptionDetail.setDeliveryReceipt(this);
+
+    }
 }

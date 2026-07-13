@@ -2,16 +2,7 @@ package com.aza.stationmanagement.entities;
 
 import com.aza.stationmanagement.entities.enums.RoleType;
 import com.aza.stationmanagement.entities.enums.UserStatus;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -42,6 +33,9 @@ public class AppUser {
     @Column(name = "email", unique = true)
     private String email;
 
+    @Column(name ="phone")
+    private String phone;
+
     @Column(name = "password")
     private String password;
 
@@ -52,6 +46,9 @@ public class AppUser {
     @Enumerated(EnumType.STRING)
     @Column(name = "user_status")
     private UserStatus userStatus;
+
+    @Embedded
+    private Address address;
 
     // relation "employs" — Station 1 -- 1..* AppUser
     @ManyToOne

@@ -1,14 +1,11 @@
 package com.aza.stationmanagement.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.util.List;
 
 @Entity
 @Table(name = "grades")
@@ -26,4 +23,10 @@ public class Grade {
 
     @Column(name = "price_per_liter")
     private double pricePerLiter;
+
+    @OneToMany(mappedBy = "grade",cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Tank> tanks;
+
+    @OneToMany(mappedBy = "grade",cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<DeliveryReceipt> deliveryReceipts;
 }
