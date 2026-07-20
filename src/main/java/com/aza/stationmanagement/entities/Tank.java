@@ -63,8 +63,12 @@ public class Tank {
     @JoinColumn(name = "station_id", nullable = false)
     private Station station;
 
-    // relation "contains" — Tank 1..* --> 1 Grade
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "grade_id", nullable = false)
+    // relation "contains" — Tank 1 --> 1 Grade
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "grade_id",
+            nullable = false,
+            unique = true
+    )
     private Grade grade;
 }
