@@ -58,14 +58,6 @@ public class PumpServiceImpl implements PumpService {
         return pumpMapper.toResponseDTO(pump);
     }
 
-    @Override
-    public List<PumpResponseDTO> findAll() {
-
-        return pumpRepository.findAll()
-                .stream()
-                .map(pumpMapper::toResponseDTO)
-                .toList();
-    }
 
     @Override
     public List<PumpResponseDTO> findAllByStationId(Long stationId) {

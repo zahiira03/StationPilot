@@ -41,12 +41,6 @@ public class PumpController {
     }
 
 
-    @GetMapping
-    public ResponseEntity<List<PumpResponseDTO>> findAll() {
-        List<PumpResponseDTO> response = pumpService.findAll();
-
-        return ResponseEntity.ok(response);
-    }
 
 
     @GetMapping("/station/{stationId}")
