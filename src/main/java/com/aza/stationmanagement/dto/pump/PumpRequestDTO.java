@@ -15,33 +15,33 @@ import lombok.Setter;
 @AllArgsConstructor
 public class PumpRequestDTO {
 
-    @NotBlank(message = "Le code de la pompe est obligatoire")
+    @NotBlank(message = "Pump code is required")
     @Size(
             max = 20,
-            message = "Le code ne doit pas dépasser 20 caractères"
+            message = "Pump code must not exceed 20 characters"
     )
     private String code;
 
     @Size(
             max = 100,
-            message = "Le nom ne doit pas dépasser 100 caractères"
+            message = "Pump name must not exceed 100 characters"
     )
     private String name;
 
     @Size(
             max = 50,
-            message = "Le numéro de série ne doit pas dépasser 50 caractères"
+            message = "Serial number must not exceed 50 characters"
     )
     private String serialNumber;
 
     @Size(
             max = 50,
-            message = "Le nom de l'îlot ne doit pas dépasser 50 caractères"
+            message = "Island name must not exceed 50 characters"
     )
     private String island;
 
     private PumpStatus pumpStatus;
 
-    @NotNull(message = "L'identifiant de la station est obligatoire")
+    @NotNull(message = "Station id is required")
     private Long stationId;
 }
