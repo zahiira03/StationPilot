@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
                 .status(400)
                 .error("Bad Request")
                 .message("Veuillez remplir tous les champs obligatoires.")
-                .champs(fieldErrors)
+                .fieldErrors (fieldErrors)
                 .build();
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);

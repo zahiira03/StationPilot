@@ -14,5 +14,5 @@ public class ErrorResponse {
     private int status;
     private String error;
     private String message;
-    private Map<String, String> champs;
+    private Map<String, String> fieldErrors ;
 }
