@@ -22,7 +22,7 @@ public class PumpResponseDTO {
 
     private double totalDispensedVolume;
 
-    private String island;
+    private String islandCode;
 
     private PumpStatus pumpStatus;
 

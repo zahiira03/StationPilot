@@ -3,6 +3,7 @@ package com.aza.stationmanagement.dto.pump;
 import com.aza.stationmanagement.entities.enums.PumpStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -28,20 +29,15 @@ public class PumpRequestDTO {
     )
     private String name;
 
-    @Size(
-            max = 50,
-            message = "Serial number must not exceed 50 characters"
+
+    @Pattern(
+            regexp = "^[A-Za-z0-9]{8,16}$",
+            message = "Invalid serial number format"
     )
     private String serialNumber;
 
-    @Size(
-            max = 50,
-            message = "Island name must not exceed 50 characters"
-    )
-    private String island;
+    @NotBlank(message = "Island is required")
+    @Size(max = 50, message = "Island must not exceed 50 characters")
+    private String islandCode;
 
-    private PumpStatus pumpStatus;
-
-    @NotNull(message = "Station id is required")
-    private Long stationId;
 }
