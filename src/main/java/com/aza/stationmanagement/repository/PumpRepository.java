@@ -15,4 +15,5 @@ public interface PumpRepository extends JpaRepository<Pump, Long> {
     boolean existsBySerialNumber(String serialNumber);
     boolean existsByCodeAndStationIdAndIdNot(String code, Long stationId, Long pumpId);
     boolean existsBySerialNumberAndIdNot(String serialNumber, Long pumpId);
+    boolean existsByStationId(Long stationId);
 }
