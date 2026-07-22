@@ -1,20 +1,19 @@
 package com.aza.stationmanagement.service.impl;
 
-import com.aza.stationmanagement.dto.pump.IslandPumpsResponseDTO;
-import com.aza.stationmanagement.dto.pump.PumpRequestDTO;
-import com.aza.stationmanagement.dto.pump.PumpResponseDTO;
+import com.aza.stationmanagement.dto.pump.*;
 import com.aza.stationmanagement.entities.Pump;
 import com.aza.stationmanagement.entities.Station;
 import com.aza.stationmanagement.entities.enums.PumpStatus;
+import com.aza.stationmanagement.exception.BusinessRuleException;
 import com.aza.stationmanagement.exception.ResourceAlreadyExistsException;
 import com.aza.stationmanagement.exception.ResourceNotFoundException;
 import com.aza.stationmanagement.mapper.PumpMapper;
+import com.aza.stationmanagement.repository.NozzleRepository;
 import com.aza.stationmanagement.repository.PumpRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.service.interfaces.PumpService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +31,7 @@ public class PumpServiceImpl implements PumpService {
     private final PumpRepository pumpRepository;
     private final StationRepository stationRepository;
     private final PumpMapper pumpMapper;
+    private final NozzleRepository nozzleRepository;
 
     @Override
     @Transactional
@@ -56,9 +56,14 @@ public class PumpServiceImpl implements PumpService {
         String normalizedSerialNumber = normalizeIdentifier(requestDTO.getSerialNumber());
 
 
-        if(pumpRepository.existsBySerialNumber(normalizedSerialNumber)){
-            throw new ResourceAlreadyExistsException("A pump with serial number "
-                    + normalizedSerialNumber + " already exists");
+        if (normalizedSerialNumber != null
+                && pumpRepository.existsBySerialNumber(normalizedSerialNumber)) {
+
+            throw new ResourceAlreadyExistsException(
+                    "A pump with serial number "
+                            + normalizedSerialNumber
+                            + " already exists"
+            );
         }
 
         String normalizedIsland = normalizeIdentifier(requestDTO.getIslandCode());
@@ -82,7 +87,7 @@ public class PumpServiceImpl implements PumpService {
                 .findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Pump not found with id: : " + id
+                                "Pump not found with id:" + id
                         )
                 );
 
@@ -95,7 +100,7 @@ public class PumpServiceImpl implements PumpService {
 
         if (!stationRepository.existsById(stationId)) {
             throw new ResourceNotFoundException(
-                    "Station not found with id:  : " + stationId
+                    "Station not found with id:" + stationId
             );
         }
 
@@ -178,5 +183,58 @@ public class PumpServiceImpl implements PumpService {
         return pumpMapper.toResponseDTO(updatedPump);
     }
 
+    @Override
+    @Transactional
+    public PumpSummaryResponseDTO changeStatus(
+            Long pumpId,
+            PumpStatusRequestDTO pumpStatusRequestDTO
+    ) {
+        Pump pump = pumpRepository.findById(pumpId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Pump not found with id: " + pumpId
+                        )
+                );
+
+        PumpStatus newStatus = pumpStatusRequestDTO.getPumpStatus();
+
+
+        if (pump.getPumpStatus() == newStatus) {
+            throw new BusinessRuleException(
+                    "Pump already has status: " + newStatus
+            );
+        }
+
+        pump.setPumpStatus(newStatus);
+
+        return pumpMapper.toSummaryResponseDTO(pump);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long pumpId) {
+
+        Pump pump = pumpRepository.findById(pumpId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Pump not found with id: " + pumpId
+                        )
+                );
+
+        if (nozzleRepository.existsByPumpId(pumpId)) {
+            throw new BusinessRuleException(
+                    "Pump cannot be deleted because it has associated nozzles"
+            );
+        }
+
+        if (pump.getTotalDispensedVolume() > 0.0) {
+            throw new BusinessRuleException(
+                    "Pump cannot be deleted because it has distribution history. "
+                            + "Set the pump status to INACTIVE instead"
+            );
+        }
+
+        pumpRepository.delete(pump);
+    }
 
 }

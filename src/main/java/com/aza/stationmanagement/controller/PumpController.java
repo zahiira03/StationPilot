@@ -1,8 +1,6 @@
 package com.aza.stationmanagement.controller;
 
-import com.aza.stationmanagement.dto.pump.IslandPumpsResponseDTO;
-import com.aza.stationmanagement.dto.pump.PumpRequestDTO;
-import com.aza.stationmanagement.dto.pump.PumpResponseDTO;
+import com.aza.stationmanagement.dto.pump.*;
 import com.aza.stationmanagement.service.interfaces.PumpService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -65,4 +63,22 @@ public class PumpController {
         return ResponseEntity.ok(response);
     }
 
+    @PatchMapping("/pumps/{pumpId}/status")
+    public ResponseEntity<PumpSummaryResponseDTO> changeStatus(
+            @PathVariable Long pumpId,
+            @Valid @RequestBody PumpStatusRequestDTO pumpStatusRequestDTO
+    ) {
+        return ResponseEntity.ok(
+                pumpService.changeStatus(pumpId, pumpStatusRequestDTO)
+        );
+    }
+
+    @DeleteMapping("/pumps/{pumpId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable Long pumpId
+    ) {
+        pumpService.delete(pumpId);
+
+        return ResponseEntity.noContent().build();
+    }
 }

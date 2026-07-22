@@ -10,4 +10,5 @@ import java.util.List;
 @Repository
 public interface NozzleRepository extends JpaRepository<Nozzle, Long> {
     List<Nozzle> findByPump(Pump pump);
+    boolean existsByPumpId(Long pumpId);
 }
