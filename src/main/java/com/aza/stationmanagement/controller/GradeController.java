@@ -1,5 +1,6 @@
 package com.aza.stationmanagement.controller;
 
+import com.aza.stationmanagement.dto.grade.GradePriceRequestDTO;
 import com.aza.stationmanagement.dto.grade.GradeRequestDTO;
 import com.aza.stationmanagement.dto.grade.GradeResponseDTO;
 import com.aza.stationmanagement.service.interfaces.GradeService;
@@ -12,18 +13,19 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/grades")
+@RequestMapping("/api")
 @RequiredArgsConstructor
 public class GradeController {
 
     private final GradeService gradeService;
 
-    // Create a new grade
-    @PostMapping
+    @PostMapping("/tanks/{tankId}/grade")
     public ResponseEntity<GradeResponseDTO> create(
+            @PathVariable Long tankId,
             @Valid @RequestBody GradeRequestDTO requestDTO
     ) {
-        GradeResponseDTO response = gradeService.create(requestDTO);
+        GradeResponseDTO response =
+                gradeService.create(tankId, requestDTO);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -31,22 +33,41 @@ public class GradeController {
     }
 
     // Find a grade by its id
-    @GetMapping("/{id}")
+    @GetMapping("/grades/{gradeId}")
     public ResponseEntity<GradeResponseDTO> findById(
-            @PathVariable Long id
+            @PathVariable Long gradeId
     ) {
-        GradeResponseDTO response = gradeService.findById(id);
+        GradeResponseDTO response = gradeService.findById(gradeId);
 
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/stations/{stationId}/grades")
-    public ResponseEntity<List<GradeResponseDTO>> findAllByStationId(
+    public ResponseEntity<List<GradeResponseDTO>> findAllByStation(
             @PathVariable Long stationId
     ) {
-        List<GradeResponseDTO> response =
-                gradeService.findAllByStationId(stationId);
+        return ResponseEntity.ok(
+                gradeService.findAllByStation(stationId)
+        );
+    }
 
-        return ResponseEntity.ok(response);
+    @PutMapping("/grades/{gradeId}")
+    public ResponseEntity<GradeResponseDTO> update(
+            @PathVariable Long gradeId,
+            @Valid @RequestBody GradeRequestDTO requestDTO
+    ) {
+        return ResponseEntity.ok(
+                gradeService.update(gradeId, requestDTO)
+        );
+    }
+
+    @PatchMapping("/grades/{gradeId}/price")
+    public ResponseEntity<GradeResponseDTO> updatePrice(
+            @PathVariable Long gradeId,
+            @Valid @RequestBody GradePriceRequestDTO requestDTO
+    ) {
+        return ResponseEntity.ok(
+                gradeService.updatePrice(gradeId, requestDTO)
+        );
     }
 }
