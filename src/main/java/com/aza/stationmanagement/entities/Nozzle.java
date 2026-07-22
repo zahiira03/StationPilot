@@ -45,8 +45,7 @@ public class Nozzle {
     @Column(name = "last_maintenance_date")
     private LocalDate lastMaintenanceDate;
 
-    // Aggregation — Pump 1 o-- 1..* Nozzle
-    // (pas de cascade : un pistolet et ses transactions survivent au remplacement de la pompe)
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "pump_id", nullable = false)
     private Pump pump;
