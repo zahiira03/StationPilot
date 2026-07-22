@@ -29,8 +29,14 @@ public class Tank {
     @Column(name = "capacity")
     private double capacity;
 
+    @Column(name= "currentStock")
+    private double currentStock;
+
     @Column(name = "minimum_Alert_Level")
     private double minimumAlertLevel;
+
+    @Column(name = "critical_Level")
+    private double criticalLevel;
 
     @Column(name = "allowed_Difference_Threshold")
     private double allowedDifferenceThreshold;
@@ -40,7 +46,7 @@ public class Tank {
 
     @Column(name = "status")
     @Enumerated(EnumType.STRING)
-    private TankStatus status;
+    private TankStatus status = TankStatus.NORMAL;
 
     @OneToMany(mappedBy = "tank" ,cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TankMeasure> tankMeasures ;
