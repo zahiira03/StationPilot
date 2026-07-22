@@ -52,8 +52,7 @@ public class StationServiceImpl implements StationService {
         station.setCode(normalizedCode);
         station.setName(requestDTO.getName().trim());
 
-        Station savedStation =
-                stationRepository.save(station);
+        Station savedStation = stationRepository.save(station);
 
         return stationMapper.toResponseDTO(savedStation);
     }

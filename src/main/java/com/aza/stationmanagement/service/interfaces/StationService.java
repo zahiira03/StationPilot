@@ -7,22 +7,9 @@ import java.util.List;
 
 public interface StationService {
 
-    StationResponseDTO create(
-            StationRequestDTO requestDTO
-    );
-
-    StationResponseDTO findById(
-            Long stationId
-    );
-
+    StationResponseDTO create(StationRequestDTO requestDTO);
+    StationResponseDTO findById(Long stationId);
     List<StationResponseDTO> findAll();
-
-    StationResponseDTO update(
-            Long stationId,
-            StationRequestDTO requestDTO
-    );
-
-    void delete(
-            Long stationId
-    );
+    StationResponseDTO update(Long stationId, StationRequestDTO requestDTO);
+    void delete(Long stationId);
 }
