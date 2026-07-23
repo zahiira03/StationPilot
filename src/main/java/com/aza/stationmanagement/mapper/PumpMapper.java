@@ -8,7 +8,6 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-
 @Mapper(componentModel = "spring")
 public interface PumpMapper {
 
@@ -32,10 +31,7 @@ public interface PumpMapper {
     @Mapping(target = "code", ignore = true)
     @Mapping(target = "serialNumber", ignore = true)
     @Mapping(target = "islandCode", ignore = true)
-    void updateEntity(
-            PumpRequestDTO requestDTO,
-            @MappingTarget Pump pump
-    );
+    void updateEntity(PumpRequestDTO requestDTO, @MappingTarget Pump pump);
 
 
     PumpSummaryResponseDTO toSummaryResponseDTO(Pump pump);

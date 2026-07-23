@@ -1,8 +1,6 @@
 package com.aza.stationmanagement.service.interfaces;
 
 import com.aza.stationmanagement.dto.pump.*;
-import com.aza.stationmanagement.entities.enums.PumpStatus;
-
 import java.util.List;
 
 public interface PumpService {
