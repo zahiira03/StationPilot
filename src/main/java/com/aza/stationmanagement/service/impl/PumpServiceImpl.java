@@ -97,30 +97,93 @@ public class PumpServiceImpl implements PumpService {
 
     @Override
     @Transactional
-    public PumpResponseDTO update(Long pumpId, PumpUpdateDTO requestDTO) {
-        Pump pump = pumpRepository.findById(pumpId).orElseThrow(() ->
-                        new ResourceNotFoundException("Pump not found with id: " + pumpId));
+    public PumpResponseDTO update(
+            Long pumpId,
+            PumpUpdateDTO requestDTO) {
 
-        String normalizedCode = normalizeIdentifier(requestDTO.getCode());
+        Pump pump = pumpRepository.findById(pumpId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Pump not found with id: " + pumpId
+                        )
+                );
 
-        String normalizedSerialNumber = normalizeIdentifier(requestDTO.getSerialNumber());
+        Station targetStation = stationRepository
+                .findById(requestDTO.getStationId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Station not found with id: "
+                                        + requestDTO.getStationId()
+                        )
+                );
 
-        String normalizedIsland = normalizeIdentifier(requestDTO.getIslandCode());
+        boolean stationChanged =
+                !pump.getStation().getId()
+                        .equals(targetStation.getId());
 
-        Long stationId = pump.getStation().getId();
+        if (stationChanged) {
 
-        if (pumpRepository.existsByCodeAndStationIdAndIdNot(normalizedCode, stationId, pumpId)) {
-            throw new ResourceAlreadyExistsException("Another pump with code " + normalizedCode + " already exists in this station");
+            if (pump.getPumpStatus() != PumpStatus.INACTIVE) {
+                throw new BusinessRuleException(
+                        "Pump must be inactive before being moved to another station"
+                );
+            }
+
+            if (nozzleRepository.existsByPumpId(pumpId)) {
+                throw new BusinessRuleException(
+                        "Pump cannot be moved to another station because it has associated nozzles"
+                );
+            }
+
+            if (Double.compare(
+                    pump.getTotalDispensedVolume(),
+                    0.0
+            ) > 0) {
+                throw new BusinessRuleException(
+                        "Pump cannot be moved to another station because it has dispensing history"
+                );
+            }
         }
 
-        if (normalizedSerialNumber != null && pumpRepository.existsBySerialNumberAndIdNot(normalizedSerialNumber, pumpId)) {
-            throw new ResourceAlreadyExistsException("Another pump with serial number " + normalizedSerialNumber + " already exists");
+        String normalizedCode =
+                normalizeIdentifier(requestDTO.getCode());
+
+        String normalizedSerialNumber =
+                normalizeIdentifier(requestDTO.getSerialNumber());
+
+        String normalizedIsland =
+                normalizeIdentifier(requestDTO.getIslandCode());
+
+        if (pumpRepository.existsByCodeAndStationIdAndIdNot(
+                normalizedCode,
+                targetStation.getId(),
+                pumpId
+        )) {
+            throw new ResourceAlreadyExistsException(
+                    "Another pump with code "
+                            + normalizedCode
+                            + " already exists in the target station"
+            );
+        }
+
+        if (normalizedSerialNumber != null
+                && pumpRepository.existsBySerialNumberAndIdNot(
+                normalizedSerialNumber,
+                pumpId
+        )) {
+            throw new ResourceAlreadyExistsException(
+                    "Another pump with serial number "
+                            + normalizedSerialNumber
+                            + " already exists"
+            );
         }
 
         pumpMapper.updateEntity(requestDTO, pump);
+
         pump.setCode(normalizedCode);
         pump.setSerialNumber(normalizedSerialNumber);
         pump.setIslandCode(normalizedIsland);
+        pump.setStation(targetStation);
 
         Pump updatedPump = pumpRepository.save(pump);
 

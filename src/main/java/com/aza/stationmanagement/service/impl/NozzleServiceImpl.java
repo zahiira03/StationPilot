@@ -5,6 +5,7 @@ import com.aza.stationmanagement.entities.Grade;
 import com.aza.stationmanagement.entities.Nozzle;
 import com.aza.stationmanagement.entities.Pump;
 import com.aza.stationmanagement.entities.enums.NozzleStatus;
+import com.aza.stationmanagement.entities.enums.PumpStatus;
 import com.aza.stationmanagement.exception.BusinessRuleException;
 import com.aza.stationmanagement.exception.ResourceAlreadyExistsException;
 import com.aza.stationmanagement.exception.ResourceNotFoundException;
@@ -120,13 +121,16 @@ public class NozzleServiceImpl implements NozzleService {
 
     @Override
     @Transactional
-    public NozzleResponseDTO update(Long nozzleId, NozzleUpdateDTO requestDTO
-    ) {
+    public NozzleResponseDTO update(
+            Long nozzleId,
+            NozzleUpdateDTO requestDTO) {
+
         Nozzle nozzle = nozzleRepository.findById(nozzleId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Nozzle not found with id: " + nozzleId)
+                        new ResourceNotFoundException(
+                                "Nozzle not found with id: " + nozzleId
+                        )
                 );
-
 
         if (nozzle.getNozzleStatus() == NozzleStatus.FUELLING) {
             throw new BusinessRuleException(
@@ -134,9 +138,15 @@ public class NozzleServiceImpl implements NozzleService {
             );
         }
 
+        Pump targetPump = pumpRepository.findById(requestDTO.getPumpId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Pump not found with id: "
+                                        + requestDTO.getPumpId()
+                        )
+                );
 
-        Grade grade = gradeRepository
-                .findById(requestDTO.getGradeId())
+        Grade targetGrade = gradeRepository.findById(requestDTO.getGradeId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Grade not found with id: "
@@ -144,38 +154,78 @@ public class NozzleServiceImpl implements NozzleService {
                         )
                 );
 
-
-        Long pumpId = nozzle.getPump().getId();
-        Long pumpStationId = nozzle.getPump().getStation().getId();
-        Long gradeStationId = grade.getTank().getStation().getId();
-
-        if (!pumpStationId.equals(gradeStationId)) {
+        if (targetGrade.getTank() == null) {
             throw new BusinessRuleException(
-                    "Grade does not belong to the nozzle pump station"
+                    "Grade is not assigned to a tank"
             );
         }
 
-        String normalizedCode = normalizeIdentifier(requestDTO.getCode());
+        Long targetPumpStationId =
+                targetPump.getStation().getId();
+
+        Long targetGradeStationId =
+                targetGrade.getTank().getStation().getId();
+
+        if (!targetPumpStationId.equals(targetGradeStationId)) {
+            throw new BusinessRuleException(
+                    "Grade and pump must belong to the same station"
+            );
+        }
+
+        boolean pumpChanged =
+                !nozzle.getPump().getId().equals(targetPump.getId());
+
+        boolean gradeChanged =
+                !nozzle.getGrade().getId().equals(targetGrade.getId());
+
+        if ((pumpChanged || gradeChanged)
+                && Double.compare(
+                nozzle.getTotalDispensedVolume(),
+                0.0
+        ) > 0) {
+
+            throw new BusinessRuleException(
+                    "Nozzle pump or grade cannot be changed because it has dispensing history"
+            );
+        }
+
+        /*
+         * Recommended physical safety rule:
+         * both pumps must be inactive when moving a nozzle.
+         */
+        if (pumpChanged
+                && (nozzle.getPump().getPumpStatus() != PumpStatus.INACTIVE
+                || targetPump.getPumpStatus() != PumpStatus.INACTIVE)) {
+
+            throw new BusinessRuleException(
+                    "Current and target pumps must be inactive before moving the nozzle"
+            );
+        }
+
+        String normalizedCode =
+                normalizeIdentifier(requestDTO.getCode());
 
         if (nozzleRepository.existsByCodeAndPumpIdAndIdNot(
                 normalizedCode,
-                pumpId,
+                targetPump.getId(),
                 nozzleId
         )) {
             throw new ResourceAlreadyExistsException(
                     "Another nozzle with code "
                             + normalizedCode
-                            + " already exists in this pump"
+                            + " already exists in the target pump"
             );
         }
 
-        String normalizedSerialNumber = normalizeIdentifier(requestDTO.getSerialNumber());
+        String normalizedSerialNumber =
+                normalizeIdentifier(requestDTO.getSerialNumber());
 
         if (normalizedSerialNumber != null
                 && nozzleRepository.existsBySerialNumberAndIdNot(
                 normalizedSerialNumber,
                 nozzleId
         )) {
+
             throw new ResourceAlreadyExistsException(
                     "Another nozzle with serial number "
                             + normalizedSerialNumber
@@ -187,7 +237,8 @@ public class NozzleServiceImpl implements NozzleService {
 
         nozzle.setCode(normalizedCode);
         nozzle.setSerialNumber(normalizedSerialNumber);
-        nozzle.setGrade(grade);
+        nozzle.setPump(targetPump);
+        nozzle.setGrade(targetGrade);
 
         Nozzle updatedNozzle =
                 nozzleRepository.save(nozzle);

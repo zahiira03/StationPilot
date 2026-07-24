@@ -74,4 +74,13 @@ public class GradeController {
 
         return ResponseEntity.ok(response);
     }
+
+    @DeleteMapping("/{gradeId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable Long gradeId) {
+
+        gradeService.delete(gradeId);
+
+        return ResponseEntity.noContent().build();
+    }
 }

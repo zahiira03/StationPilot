@@ -13,5 +13,5 @@ public interface GradeService {
     List<GradeResponseDTO> findAllByStation(Long stationId);
     GradeResponseDTO update(Long gradeId, GradeUpdateDTO requestDTO);
     GradeResponseDTO updatePrice(Long gradeId, Double pricePerLiter );
-    //void delete(Long gradeId);
+    void delete(Long gradeId);
 }
