@@ -1,8 +1,8 @@
 package com.aza.stationmanagement.service.impl;
 
-import com.aza.stationmanagement.dto.grade.GradePriceRequestDTO;
-import com.aza.stationmanagement.dto.grade.GradeRequestDTO;
+import com.aza.stationmanagement.dto.grade.GradeCreateDTO;
 import com.aza.stationmanagement.dto.grade.GradeResponseDTO;
+import com.aza.stationmanagement.dto.grade.GradeUpdateDTO;
 import com.aza.stationmanagement.entities.Grade;
 import com.aza.stationmanagement.entities.Tank;
 import com.aza.stationmanagement.entities.enums.NozzleStatus;
@@ -33,23 +33,16 @@ public class GradeServiceImpl implements GradeService {
 
     @Override
     @Transactional
-    public GradeResponseDTO create(
-            Long tankId,
-            GradeRequestDTO requestDTO
-    ) {
-        Tank tank = tankRepository.findById(tankId)
+    public GradeResponseDTO create(GradeCreateDTO requestDTO) {
+        Tank tank = tankRepository.findById(requestDTO.getTankId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Tank not found with id: " + tankId
-                        )
+                        new ResourceNotFoundException("Tank not found with id: " + requestDTO.getTankId())
                 );
 
 
           //A tank can contain only one grade.
         if (tank.getGrade() != null) {
-            throw new BusinessRuleException(
-                    "Tank already has an assigned grade"
-            );
+            throw new BusinessRuleException("Tank already has an assigned grade");
         }
 
         Long stationId = tank.getStation().getId();
@@ -63,18 +56,15 @@ public class GradeServiceImpl implements GradeService {
                 stationId
         )) {
             throw new ResourceAlreadyExistsException(
-                    "A grade with code "
-                            + normalizedCode
-                            + " already exists in this station"
-            );
+                    "A grade with code " + normalizedCode + " already exists in this station");
         }
 
         Grade grade = gradeMapper.toEntity(requestDTO);
         grade.setCode(normalizedCode);
         grade.setName(requestDTO.getName().trim());
+        grade.setTank(tank);
+        tank.setGrade(grade);
         Grade savedGrade = gradeRepository.save(grade);
-        tank.setGrade(savedGrade);
-        savedGrade.setTank(tank);
         tankRepository.save(tank);
 
         return gradeMapper.toResponseDTO(savedGrade);
@@ -85,9 +75,7 @@ public class GradeServiceImpl implements GradeService {
 
         Grade grade = gradeRepository.findById(gradeId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Grade not found with id: " + gradeId
-                        )
+                        new ResourceNotFoundException("Grade not found with id: " + gradeId)
                 );
 
         return gradeMapper.toResponseDTO(grade);
@@ -97,9 +85,7 @@ public class GradeServiceImpl implements GradeService {
     public List<GradeResponseDTO> findAllByStation(Long stationId) {
 
         if (!stationRepository.existsById(stationId)) {
-            throw new ResourceNotFoundException(
-                    "Station not found with id: " + stationId
-            );
+            throw new ResourceNotFoundException("Station not found with id: " + stationId);
         }
 
         return gradeRepository
@@ -111,13 +97,11 @@ public class GradeServiceImpl implements GradeService {
 
     @Override
     @Transactional
-    public GradeResponseDTO update(Long gradeId, GradeRequestDTO requestDTO) {
+    public GradeResponseDTO update(Long gradeId, GradeUpdateDTO requestDTO) {
 
         Grade grade = gradeRepository.findById(gradeId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Grade not found with id: " + gradeId
-                        )
+                        new ResourceNotFoundException("Grade not found with id: " + gradeId)
                 );
 
         /*
@@ -146,10 +130,7 @@ public class GradeServiceImpl implements GradeService {
                 gradeId
         )) {
             throw new ResourceAlreadyExistsException(
-                    "Another grade with code "
-                            + normalizedCode
-                            + " already exists in this station"
-            );
+                    "Another grade with code " + normalizedCode + " already exists in this station");
         }
 
         gradeMapper.updateEntity(requestDTO, grade);
@@ -168,36 +149,26 @@ public class GradeServiceImpl implements GradeService {
     @Transactional
     public GradeResponseDTO updatePrice(
             Long gradeId,
-            GradePriceRequestDTO requestDTO
+            Double pricePerLiter
     ) {
         Grade grade = gradeRepository.findById(gradeId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Grade not found with id: " + gradeId
-                        )
+                        new ResourceNotFoundException("Grade not found with id: " + gradeId)
                 );
 
-        double newPrice = requestDTO.getPricePerLiter();
 
-        if (Double.compare(
-                grade.getPricePerLiter(),
-                newPrice
-        ) == 0) {
+        if (Double.compare(grade.getPricePerLiter(), pricePerLiter) == 0) {
             throw new BusinessRuleException(
                     "Grade already has this price"
             );
         }
 
-        if (nozzleRepository.existsByGradeIdAndNozzleStatus(
-                gradeId,
-                NozzleStatus.FUELLING
-        )) {
-            throw new BusinessRuleException(
-                    "Grade price cannot be updated while fuelling is in progress"
-            );
+        if (nozzleRepository.existsByGradeIdAndNozzleStatus(gradeId, NozzleStatus.FUELLING))
+        {
+            throw new BusinessRuleException("Grade price cannot be updated while fuelling is in progress");
         }
 
-        grade.setPricePerLiter(newPrice);
+        grade.setPricePerLiter(pricePerLiter);
 
         Grade updatedGrade = gradeRepository.save(grade);
 

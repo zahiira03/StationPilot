@@ -1,8 +1,9 @@
 package com.aza.stationmanagement.mapper;
 
-import com.aza.stationmanagement.dto.nozzle.NozzleRequestDTO;
+import com.aza.stationmanagement.dto.nozzle.NozzleCreateDTO;
 import com.aza.stationmanagement.dto.nozzle.NozzleResponseDTO;
 import com.aza.stationmanagement.dto.nozzle.NozzleSummaryResponseDTO;
+import com.aza.stationmanagement.dto.nozzle.NozzleUpdateDTO;
 import com.aza.stationmanagement.entities.Nozzle;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -19,7 +20,7 @@ public interface NozzleMapper {
     @Mapping(target = "nozzleStatus", ignore = true)
     @Mapping(target = "totalDispensedVolume", ignore = true)
     @Mapping(target = "lastMaintenanceDate", ignore = true)
-    Nozzle toEntity(NozzleRequestDTO requestDTO);
+    Nozzle toEntity(NozzleCreateDTO requestDTO);
 
     @Mapping(target = "pumpId", source = "pump.id")
     @Mapping(target = "pumpCode", source = "pump.code")
@@ -41,7 +42,7 @@ public interface NozzleMapper {
     @Mapping(target = "totalDispensedVolume", ignore = true)
     @Mapping(target = "lastMaintenanceDate", ignore = true)
     void updateEntity(
-            NozzleRequestDTO requestDTO,
+            NozzleUpdateDTO requestDTO,
             @MappingTarget Nozzle nozzle
     );
 }

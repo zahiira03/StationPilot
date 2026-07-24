@@ -12,5 +12,4 @@ public interface StationRepository extends JpaRepository<Station, Long> {
     boolean existsByCodeAndIdNot(String code, Long stationId);
     List<Station> findAllByOrderByNameAsc();
 
-
 }

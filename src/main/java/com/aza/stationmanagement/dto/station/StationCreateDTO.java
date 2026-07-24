@@ -9,7 +9,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class StationRequestDTO {
+public class StationCreateDTO {
 
     @NotBlank(message = "Station code is required")
     @Size(max = 50, message = "Station code must not exceed 50 characters")
@@ -21,4 +21,5 @@ public class StationRequestDTO {
 
     @Valid
     private Address address;
+
 }

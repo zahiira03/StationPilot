@@ -1,14 +1,14 @@
 package com.aza.stationmanagement.dto.nozzle;
 
 import jakarta.validation.constraints.*;
-import lombok.Getter;
+        import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter
 @Setter
 @NoArgsConstructor
-public class NozzleRequestDTO {
+public class NozzleUpdateDTO {
 
     @NotBlank(message = "Nozzle code is required")
     @Size(max = 20, message = "Nozzle code must not exceed 20 characters")
@@ -29,5 +29,6 @@ public class NozzleRequestDTO {
 
 
     @NotNull(message = "Grade id is required")
+    @Positive(message = "Grade id must be greater than zero")
     private Long gradeId;
 }

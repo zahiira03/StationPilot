@@ -35,10 +35,9 @@ public class PumpController {
     private final PumpService pumpService;
 
 
-    // TODO : consider using station id inside PumpRequestDTO
-    @PostMapping("/station/{stationId}")
-    public ResponseEntity<PumpResponseDTO> create(@PathVariable Long stationId, @Valid @RequestBody PumpRequestDTO requestDTO) {
-        PumpResponseDTO response = pumpService.create(stationId,requestDTO);
+    @PostMapping
+    public ResponseEntity<PumpResponseDTO> create(@Valid @RequestBody PumpCreateDTO requestDTO) {
+        PumpResponseDTO response = pumpService.create(requestDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -55,15 +54,15 @@ public class PumpController {
     }
 
     @PutMapping("/{pumpId}")
-    public ResponseEntity<PumpResponseDTO> update(@PathVariable Long pumpId, @Valid @RequestBody PumpRequestDTO requestDTO) {
+    public ResponseEntity<PumpResponseDTO> update(@PathVariable Long pumpId, @Valid @RequestBody PumpUpdateDTO requestDTO) {
         PumpResponseDTO response = pumpService.update(pumpId, requestDTO);
         return ResponseEntity.ok(response);
     }
 
-    // TODO : why not returning same response dto : PumpResponseDTO
-    @PatchMapping("/pumps/{pumpId}/status")
-    public ResponseEntity<PumpSummaryResponseDTO> changeStatus(@PathVariable Long pumpId, @Valid @RequestBody PumpStatusRequestDTO pumpStatusRequestDTO) {
-        PumpSummaryResponseDTO response =  pumpService.changeStatus(pumpId, pumpStatusRequestDTO);
+
+    @PatchMapping("/{pumpId}/status")
+    public ResponseEntity<PumpResponseDTO> changeStatus(@PathVariable Long pumpId, @Valid @RequestBody PumpStatusRequestDTO requestDTO) {
+        PumpResponseDTO response =  pumpService.changeStatus(pumpId, requestDTO.getPumpStatus());
         return ResponseEntity.ok(response);
     }
 

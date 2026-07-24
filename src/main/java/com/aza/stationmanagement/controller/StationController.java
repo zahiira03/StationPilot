@@ -1,7 +1,8 @@
 package com.aza.stationmanagement.controller;
 
-import com.aza.stationmanagement.dto.station.StationRequestDTO;
+import com.aza.stationmanagement.dto.station.StationCreateDTO;
 import com.aza.stationmanagement.dto.station.StationResponseDTO;
+import com.aza.stationmanagement.dto.station.StationUpdateDTO;
 import com.aza.stationmanagement.service.interfaces.StationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,34 +20,28 @@ public class StationController {
     private final StationService stationService;
 
     @PostMapping
-    public ResponseEntity<StationResponseDTO> create(
-            @Valid @RequestBody StationRequestDTO requestDTO
-    ) {
+    public ResponseEntity<StationResponseDTO> create(@Valid @RequestBody StationCreateDTO requestDTO) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(stationService.create(requestDTO));
     }
 
     @GetMapping("/{stationId}")
-    public ResponseEntity<StationResponseDTO> findById(
-            @PathVariable Long stationId
-    ) {
-        return ResponseEntity.ok(
-                stationService.findById(stationId)
+    public ResponseEntity<StationResponseDTO> findById(@PathVariable Long stationId) {
+        return ResponseEntity.ok(stationService.findById(stationId)
         );
     }
 
     @GetMapping
     public ResponseEntity<List<StationResponseDTO>> findAll() {
-        return ResponseEntity.ok(
-                stationService.findAll()
+        return ResponseEntity.ok(stationService.findAll()
         );
     }
 
     @PutMapping("/{stationId}")
     public ResponseEntity<StationResponseDTO> update(
             @PathVariable Long stationId,
-            @Valid @RequestBody StationRequestDTO requestDTO
+            @Valid @RequestBody StationUpdateDTO requestDTO
     ) {
         return ResponseEntity.ok(
                 stationService.update(stationId, requestDTO)

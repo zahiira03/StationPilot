@@ -1,9 +1,6 @@
 package com.aza.stationmanagement.service.impl;
 
-import com.aza.stationmanagement.dto.nozzle.NozzleRequestDTO;
-import com.aza.stationmanagement.dto.nozzle.NozzleResponseDTO;
-import com.aza.stationmanagement.dto.nozzle.NozzleStatusRequestDTO;
-import com.aza.stationmanagement.dto.nozzle.NozzleSummaryResponseDTO;
+import com.aza.stationmanagement.dto.nozzle.*;
 import com.aza.stationmanagement.entities.Grade;
 import com.aza.stationmanagement.entities.Nozzle;
 import com.aza.stationmanagement.entities.Pump;
@@ -35,22 +32,17 @@ public class NozzleServiceImpl implements NozzleService {
 
     @Override
     @Transactional
-    public NozzleResponseDTO create(Long pumpId, NozzleRequestDTO requestDTO) {
+    public NozzleResponseDTO create(NozzleCreateDTO requestDTO) {
 
-        Pump pump = pumpRepository.findById(pumpId)
+        Pump pump = pumpRepository.findById(requestDTO.getPumpId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Pump not found with id: " + pumpId
-                        )
+                        new ResourceNotFoundException("Pump not found with id: " + requestDTO.getPumpId())
                 );
 
         Grade grade = gradeRepository
                 .findById(requestDTO.getGradeId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Grade not found with id: "
-                                        + requestDTO.getGradeId()
-                        )
+                        new ResourceNotFoundException("Grade not found with id: " + requestDTO.getGradeId())
                 );
 
 
@@ -66,7 +58,7 @@ public class NozzleServiceImpl implements NozzleService {
 
         String normalizedCode = normalizeIdentifier(requestDTO.getCode());
 
-        if (nozzleRepository.existsByCodeAndPumpId(normalizedCode, pumpId)) {
+        if (nozzleRepository.existsByCodeAndPumpId(normalizedCode, requestDTO.getPumpId())) {
             throw new ResourceAlreadyExistsException(
                     "A nozzle with code "
                             + normalizedCode
@@ -128,15 +120,11 @@ public class NozzleServiceImpl implements NozzleService {
 
     @Override
     @Transactional
-    public NozzleResponseDTO update(
-            Long nozzleId,
-            NozzleRequestDTO requestDTO
+    public NozzleResponseDTO update(Long nozzleId, NozzleUpdateDTO requestDTO
     ) {
         Nozzle nozzle = nozzleRepository.findById(nozzleId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Nozzle not found with id: " + nozzleId
-                        )
+                        new ResourceNotFoundException("Nozzle not found with id: " + nozzleId)
                 );
 
 
@@ -209,7 +197,7 @@ public class NozzleServiceImpl implements NozzleService {
 
     @Override
     @Transactional
-    public NozzleResponseDTO changeStatus(Long nozzleId, NozzleStatusRequestDTO requestDTO) {
+    public NozzleResponseDTO changeStatus(Long nozzleId, NozzleStatus status) {
 
         Nozzle nozzle = nozzleRepository.findById(nozzleId)
                 .orElseThrow(() ->
@@ -219,15 +207,14 @@ public class NozzleServiceImpl implements NozzleService {
                 );
 
         NozzleStatus currentStatus = nozzle.getNozzleStatus();
-        NozzleStatus newStatus = requestDTO.getNozzleStatus();
 
-        if (currentStatus == newStatus) {
+        if (currentStatus == status) {
             throw new BusinessRuleException(
-                    "Nozzle already has status: " + newStatus
+                    "Nozzle already has status: " + status
             );
         }
 
-        if (newStatus == NozzleStatus.FUELLING) {
+        if (status == NozzleStatus.FUELLING) {
             throw new BusinessRuleException(
                     "FUELLING status can only be set when a transaction starts"
             );
@@ -239,7 +226,7 @@ public class NozzleServiceImpl implements NozzleService {
             );
         }
 
-        nozzle.setNozzleStatus(newStatus);
+        nozzle.setNozzleStatus(status);
 
         Nozzle updatedNozzle = nozzleRepository.save(nozzle);
 

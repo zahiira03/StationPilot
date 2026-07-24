@@ -1,7 +1,8 @@
 package com.aza.stationmanagement.mapper;
 
-import com.aza.stationmanagement.dto.station.StationRequestDTO;
+import com.aza.stationmanagement.dto.station.StationCreateDTO;
 import com.aza.stationmanagement.dto.station.StationResponseDTO;
+import com.aza.stationmanagement.dto.station.StationUpdateDTO;
 import com.aza.stationmanagement.entities.Station;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -14,7 +15,7 @@ public interface StationMapper {
     @Mapping(target = "tanks", ignore = true)
     @Mapping(target = "appUsers", ignore = true)
     @Mapping(target = "pumps", ignore = true)
-    Station toEntity(StationRequestDTO requestDTO);
+    Station toEntity(StationCreateDTO requestDTO);
 
     @Mapping(
             target = "tankCount",
@@ -37,7 +38,7 @@ public interface StationMapper {
     @Mapping(target = "appUsers", ignore = true)
     @Mapping(target = "pumps", ignore = true)
     void updateEntity(
-            StationRequestDTO requestDTO,
+            StationUpdateDTO requestDTO,
             @MappingTarget Station station
     );
 }

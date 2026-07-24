@@ -1,0 +1,24 @@
+package com.aza.stationmanagement.dto.station;
+
+import com.aza.stationmanagement.entities.Address;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class StationUpdateDTO {
+
+    @NotBlank(message = "Station code is required")
+    @Size(max = 50, message = "Station code must not exceed 50 characters")
+    private String code;
+
+    @NotBlank(message = "Station name is required")
+    @Size(max = 150, message = "Station name must not exceed 150 characters")
+    private String name;
+
+    @Valid
+    private Address address;
+}

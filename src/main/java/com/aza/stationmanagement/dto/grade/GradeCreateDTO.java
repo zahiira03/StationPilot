@@ -11,7 +11,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class GradeRequestDTO {
+public class GradeCreateDTO {
 
     @NotBlank(message = "Grade code is required")
     @Size(max = 50, message = "Grade code must not exceed 50 characters")
@@ -24,5 +24,9 @@ public class GradeRequestDTO {
     @NotNull(message = "Price per liter is required")
     @Positive(message = "Price per liter must be greater than zero")
     private Double pricePerLiter;
+
+    @NotNull(message = "Tank id is required")
+    @Positive(message = "Tank id must be greater than zero")
+    private Long tankId;
 
 }

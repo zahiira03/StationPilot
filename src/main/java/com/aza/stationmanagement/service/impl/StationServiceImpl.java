@@ -1,7 +1,8 @@
 package com.aza.stationmanagement.service.impl;
 
-import com.aza.stationmanagement.dto.station.StationRequestDTO;
+import com.aza.stationmanagement.dto.station.StationCreateDTO;
 import com.aza.stationmanagement.dto.station.StationResponseDTO;
+import com.aza.stationmanagement.dto.station.StationUpdateDTO;
 import com.aza.stationmanagement.entities.Station;
 import com.aza.stationmanagement.exception.BusinessRuleException;
 import com.aza.stationmanagement.exception.ResourceAlreadyExistsException;
@@ -33,18 +34,11 @@ public class StationServiceImpl implements StationService {
 
     @Override
     @Transactional
-    public StationResponseDTO create(
-            StationRequestDTO requestDTO
-    ) {
-        String normalizedCode =
-                normalizeIdentifier(requestDTO.getCode());
+    public StationResponseDTO create(StationCreateDTO requestDTO) {
+        String normalizedCode = normalizeIdentifier(requestDTO.getCode());
 
         if (stationRepository.existsByCode(normalizedCode)) {
-            throw new ResourceAlreadyExistsException(
-                    "A station with code "
-                            + normalizedCode
-                            + " already exists"
-            );
+            throw new ResourceAlreadyExistsException("A station with code " + normalizedCode + " already exists");
         }
 
         Station station = stationMapper.toEntity(requestDTO);
@@ -58,15 +52,10 @@ public class StationServiceImpl implements StationService {
     }
 
     @Override
-    public StationResponseDTO findById(
-            Long stationId
-    ) {
+    public StationResponseDTO findById(Long stationId) {
+
         Station station = stationRepository.findById(stationId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Station not found with id: " + stationId
-                        )
-                );
+                .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
 
         return stationMapper.toResponseDTO(station);
     }
@@ -82,29 +71,14 @@ public class StationServiceImpl implements StationService {
 
     @Override
     @Transactional
-    public StationResponseDTO update(
-            Long stationId,
-            StationRequestDTO requestDTO
-    ) {
+    public StationResponseDTO update(Long stationId, StationUpdateDTO requestDTO) {
         Station station = stationRepository.findById(stationId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Station not found with id: " + stationId
-                        )
-                );
+                .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
 
-        String normalizedCode =
-                normalizeIdentifier(requestDTO.getCode());
+        String normalizedCode = normalizeIdentifier(requestDTO.getCode());
 
-        if (stationRepository.existsByCodeAndIdNot(
-                normalizedCode,
-                stationId
-        )) {
-            throw new ResourceAlreadyExistsException(
-                    "Another station with code "
-                            + normalizedCode
-                            + " already exists"
-            );
+        if (stationRepository.existsByCodeAndIdNot(normalizedCode, stationId)) {
+            throw new ResourceAlreadyExistsException("Another station with code " + normalizedCode + " already exists");
         }
 
         stationMapper.updateEntity(requestDTO, station);
@@ -112,8 +86,7 @@ public class StationServiceImpl implements StationService {
         station.setCode(normalizedCode);
         station.setName(requestDTO.getName().trim());
 
-        Station updatedStation =
-                stationRepository.save(station);
+        Station updatedStation = stationRepository.save(station);
 
         return stationMapper.toResponseDTO(updatedStation);
     }
@@ -124,28 +97,18 @@ public class StationServiceImpl implements StationService {
             Long stationId
     ) {
         Station station = stationRepository.findById(stationId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Station not found with id: " + stationId
-                        )
-                );
+                .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
 
         if (tankRepository.existsByStationId(stationId)) {
-            throw new BusinessRuleException(
-                    "Station cannot be deleted because it contains tanks"
-            );
+            throw new BusinessRuleException("Station cannot be deleted because it contains tanks");
         }
 
         if (pumpRepository.existsByStationId(stationId)) {
-            throw new BusinessRuleException(
-                    "Station cannot be deleted because it contains pumps"
-            );
+            throw new BusinessRuleException("Station cannot be deleted because it contains pumps");
         }
 
         if (appUserRepository.existsByStationId(stationId)) {
-            throw new BusinessRuleException(
-                    "Station cannot be deleted because users are assigned to it"
-            );
+            throw new BusinessRuleException("Station cannot be deleted because users are assigned to it");
         }
 
         stationRepository.delete(station);

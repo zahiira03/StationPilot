@@ -32,9 +32,9 @@ public class PumpServiceImpl implements PumpService {
 
     @Override
     @Transactional
-    public PumpResponseDTO create(Long stationId,PumpRequestDTO requestDTO) {
-        Station station = stationRepository.findById(stationId).orElseThrow(() ->
-                        new ResourceNotFoundException("Station not found with id: " + stationId));
+    public PumpResponseDTO create(PumpCreateDTO requestDTO) {
+        Station station = stationRepository.findById(requestDTO.getStationId()).orElseThrow(() ->
+                        new ResourceNotFoundException("Station not found with id: " + requestDTO.getStationId()));
 
         String normalizedCode = normalizeIdentifier(requestDTO.getCode());
 
@@ -63,9 +63,9 @@ public class PumpServiceImpl implements PumpService {
     }
 
     @Override
-    public PumpResponseDTO findById(Long id) {
-        Pump pump = pumpRepository.findById(id).orElseThrow(() ->
-                        new ResourceNotFoundException("Pump not found with id:" + id));
+    public PumpResponseDTO findById(Long pumpId) {
+        Pump pump = pumpRepository.findById(pumpId).orElseThrow(() ->
+                        new ResourceNotFoundException("Pump not found with id:" + pumpId));
 
         return pumpMapper.toResponseDTO(pump);
     }
@@ -97,7 +97,7 @@ public class PumpServiceImpl implements PumpService {
 
     @Override
     @Transactional
-    public PumpResponseDTO update(Long pumpId, PumpRequestDTO requestDTO) {
+    public PumpResponseDTO update(Long pumpId, PumpUpdateDTO requestDTO) {
         Pump pump = pumpRepository.findById(pumpId).orElseThrow(() ->
                         new ResourceNotFoundException("Pump not found with id: " + pumpId));
 
@@ -113,7 +113,7 @@ public class PumpServiceImpl implements PumpService {
             throw new ResourceAlreadyExistsException("Another pump with code " + normalizedCode + " already exists in this station");
         }
 
-        if (pumpRepository.existsBySerialNumberAndIdNot(normalizedSerialNumber, pumpId)) {
+        if (normalizedSerialNumber != null && pumpRepository.existsBySerialNumberAndIdNot(normalizedSerialNumber, pumpId)) {
             throw new ResourceAlreadyExistsException("Another pump with serial number " + normalizedSerialNumber + " already exists");
         }
 
@@ -129,18 +129,17 @@ public class PumpServiceImpl implements PumpService {
 
     @Override
     @Transactional
-    public PumpSummaryResponseDTO changeStatus(Long pumpId, PumpStatusRequestDTO pumpStatusRequestDTO) {
+    public PumpResponseDTO changeStatus(Long pumpId,  PumpStatus status) {
         Pump pump = pumpRepository.findById(pumpId).orElseThrow(() -> new ResourceNotFoundException("Pump not found with id: " + pumpId));
 
-        PumpStatus newStatus = pumpStatusRequestDTO.getPumpStatus();
 
-        if (pump.getPumpStatus() == newStatus) {
-            throw new BusinessRuleException("Pump already has status: " + newStatus);
+        if (pump.getPumpStatus() == status) {
+            throw new BusinessRuleException("Pump already has status: " + status);
         }
 
-        pump.setPumpStatus(newStatus);
+        pump.setPumpStatus(status);
         pumpRepository.save(pump);
-        return pumpMapper.toSummaryResponseDTO(pump);
+        return pumpMapper.toResponseDTO(pump);
     }
 
     @Override
