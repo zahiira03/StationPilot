@@ -10,5 +10,10 @@ import java.util.List;
 @Repository
 public interface PumpRepository extends JpaRepository<Pump, Long> {
 
-    List<Pump> findAllByStationId(Long stationId);
+    List<Pump> findAllByStationIdOrderByIslandCodeAscCodeAsc(Long stationId);
+    boolean existsByCodeAndStationId(String code, Long stationId);
+    boolean existsBySerialNumber(String serialNumber);
+    boolean existsByCodeAndStationIdAndIdNot(String code, Long stationId, Long pumpId);
+    boolean existsBySerialNumberAndIdNot(String serialNumber, Long pumpId);
+    boolean existsByStationId(Long stationId);
 }

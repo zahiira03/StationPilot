@@ -46,8 +46,8 @@ public class Pump {
     private double totalDispensedVolume = 0.0;
 
 
-    @Column(length = 50)
-    private String island;
+    @Column(name = "island_code", nullable = false, length = 50)
+    private String islandCode;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "pump_status", nullable = false, length = 20)

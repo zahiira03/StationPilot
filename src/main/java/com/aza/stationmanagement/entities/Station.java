@@ -27,13 +27,13 @@ public class Station {
     @Embedded
     private Address address;
 
-    @OneToMany(mappedBy = "station",cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "station", orphanRemoval = true)
     private List<Tank> tanks;
 
-    @OneToMany(mappedBy = "station",cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "station", orphanRemoval = true)
     private List<AppUser> appUsers;
 
-    @OneToMany(mappedBy = "station",cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "station", orphanRemoval = true)
     private List<Pump> pumps;
 
 

@@ -1,15 +1,16 @@
 package com.aza.stationmanagement.service.interfaces;
 
-import com.aza.stationmanagement.dto.pump.PumpRequestDTO;
-import com.aza.stationmanagement.dto.pump.PumpResponseDTO;
+import com.aza.stationmanagement.dto.pump.*;
+import com.aza.stationmanagement.entities.enums.PumpStatus;
 
 import java.util.List;
 
 public interface PumpService {
 
-    PumpResponseDTO create(PumpRequestDTO requestDTO);
-    PumpResponseDTO findById(Long id);
-    List<PumpResponseDTO> findAllByStationId(Long stationId);
-
-    //update et delete pas encore faite je dois encore plus comprendre logique metier
+    PumpResponseDTO create(PumpCreateDTO requestDTO);
+    PumpResponseDTO findById(Long pumpId);
+    List<IslandPumpsResponseDTO> findAllByStationGroupedByIsland(Long stationId);
+    PumpResponseDTO update(Long pumpId, PumpUpdateDTO requestDTO);
+    PumpResponseDTO changeStatus(Long pumpId,  PumpStatus status );
+    void delete(Long pumpId);
 }
