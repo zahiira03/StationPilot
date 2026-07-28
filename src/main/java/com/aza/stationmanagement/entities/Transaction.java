@@ -3,27 +3,18 @@ package com.aza.stationmanagement.entities;
 import com.aza.stationmanagement.entities.enums.PaymentMethod;
 import com.aza.stationmanagement.entities.enums.TransactionStatus;
 import com.aza.stationmanagement.entities.enums.TransactionType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "transactions")
 @Getter
 @Setter
 @NoArgsConstructor
+@Entity
+@Table(name = "transactions")
 public class Transaction {
 
     @Id
@@ -31,44 +22,50 @@ public class Transaction {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "transaction_type")
-    private TransactionType transactionType;
-
-    @Column(name = "volume")
-    private float volume;
-
-    @Column(name = "unit_price")
-    private double unitPrice;
-
-    @Column(name = "amount")
-    private double amount;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "transaction_status")
-    private TransactionStatus transactionStatus;
-
-    @Enumerated(EnumType.STRING)
     @Column(name = "payment_method")
     private PaymentMethod paymentMethod;
 
-    @Column(name = "date_time")
-    private LocalDateTime dateTime;
+    @Column(name = "unit_price", nullable = false)
+    private double unitPrice;
+
+    @Column(nullable = false)
+    private double amount;
+
+    @Column(nullable = false)
+    private double volume;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transaction_status", nullable = false)
+    private TransactionStatus transactionStatus;
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDateTime startDate;
+
+    @Column(name = "end_date")
+    private LocalDateTime endDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transaction_type", nullable = false)
+    private TransactionType transactionType;
+
+    @Column(nullable = false)
+    private boolean paid = false;
 
     // relation "utilise"
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "nozzle_id", nullable = false)
     private Nozzle nozzle;
 
-    // constraint: role must be OPERATOR
     // relation "starts"
-    @ManyToOne
+    // règle métier : l'utilisateur doit avoir le rôle OPERATOR
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "operator_id", nullable = false)
     private AppUser operator;
 
-    // constraint: role must be CASHIER
-    // nullable car rempli seulement après encaissement
     // relation "collects"
-    @ManyToOne
-    @JoinColumn(name = "cashier_id", nullable = true)
+    // nullable tant que la transaction n'est pas encaissée
+    // règle métier : l'utilisateur doit avoir le rôle CASHIER
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cashier_id")
     private AppUser cashier;
 }

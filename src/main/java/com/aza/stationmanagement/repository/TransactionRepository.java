@@ -1,9 +1,22 @@
 package com.aza.stationmanagement.repository;
 
 import com.aza.stationmanagement.entities.Transaction;
+import com.aza.stationmanagement.entities.enums.TransactionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-@Repository
-public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+import java.util.List;
+
+public interface TransactionRepository
+        extends JpaRepository<Transaction, Long> {
+
+    boolean existsByNozzleIdAndTransactionStatus(
+            Long nozzleId,
+            TransactionStatus transactionStatus
+    );
+
+    List<Transaction> findAllByOrderByStartDateDesc();
+
+    List<Transaction> findAllByNozzleIdOrderByStartDateDesc(
+            Long nozzleId
+    );
 }
