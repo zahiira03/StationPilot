@@ -35,7 +35,7 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(400)
                 .error("Bad Request")
-                .message("Veuillez remplir tous les champs obligatoires.")
+                .message("Please fill in all required fields.")
                 .fieldErrors (fieldErrors)
                 .build();
 

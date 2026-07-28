@@ -27,7 +27,7 @@ public class PumpCreateDTO {
 
 
     @Pattern(
-            regexp = "^[A-Za-z0-9]{8,16}$",
+            regexp = "^\\s*[A-Za-z0-9]{8,16}\\s*$",
             message = "Invalid serial number format"
     )
     private String serialNumber;
