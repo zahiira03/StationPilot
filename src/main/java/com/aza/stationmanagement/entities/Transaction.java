@@ -51,6 +51,9 @@ public class Transaction {
     @Column(nullable = false)
     private boolean paid = false;
 
+    @Column(name = "cancellation_reason", length = 255)
+    private String cancellationReason;
+
     // relation "utilise"
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "nozzle_id", nullable = false)

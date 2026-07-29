@@ -1,10 +1,6 @@
 package com.aza.stationmanagement.service.interfaces;
 
-import com.aza.stationmanagement.dto.transaction.TransactionCompleteDTO;
-import com.aza.stationmanagement.dto.transaction.TransactionPaymentDTO;
-import com.aza.stationmanagement.dto.transaction.TransactionResponseDTO;
-import com.aza.stationmanagement.dto.transaction.TransactionStartDTO;
-import com.aza.stationmanagement.dto.transaction.TransactionSummaryResponseDTO;
+import com.aza.stationmanagement.dto.transaction.*;
 
 import java.util.List;
 
@@ -13,20 +9,11 @@ public interface TransactionService {
     TransactionResponseDTO start(TransactionStartDTO requestDTO);
 
     TransactionResponseDTO findById(Long transactionId);
-
-    List<TransactionSummaryResponseDTO> findAll();
-
+    List<TransactionSummaryResponseDTO> findAllByStation(Long stationId);
+    List<TransactionSummaryResponseDTO> findAllByPump(Long pumpId);
     List<TransactionSummaryResponseDTO> findAllByNozzle(Long nozzleId);
 
-    TransactionResponseDTO complete(
-            Long transactionId,
-            TransactionCompleteDTO requestDTO
-    );
-
-    TransactionResponseDTO pay(
-            Long transactionId,
-            TransactionPaymentDTO requestDTO
-    );
-
-    TransactionResponseDTO cancel(Long transactionId);
+    TransactionResponseDTO complete(Long transactionId);
+    TransactionResponseDTO pay(Long transactionId, TransactionPaymentDTO requestDTO);
+    TransactionResponseDTO cancel(Long transactionId, TransactionCancelDTO requestDTO);
 }
