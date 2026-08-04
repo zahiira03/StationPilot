@@ -1,0 +1,10 @@
+ALTER TABLE public.app_users
+    ALTER COLUMN code SET NOT NULL,
+    ALTER COLUMN first_name SET NOT NULL,
+    ALTER COLUMN last_name SET NOT NULL,
+    ALTER COLUMN username SET NOT NULL,
+    ALTER COLUMN email SET NOT NULL,
+    ALTER COLUMN password SET NOT NULL,
+    ALTER COLUMN role SET NOT NULL,
+    ALTER COLUMN user_status SET NOT NULL,
+    ALTER COLUMN station_id SET NOT NULL;
