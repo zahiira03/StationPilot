@@ -17,4 +17,14 @@ public final class StringNormalizer {
                 .trim()
                 .toUpperCase(Locale.ROOT);
     }
+
+    public static String normalizeUsername(String value) {
+        if (value == null) {
+            return null;
+        }
+
+        return value
+                .trim()
+                .toLowerCase(Locale.ROOT);
+    }
 }

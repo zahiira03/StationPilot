@@ -2,21 +2,27 @@ package com.aza.stationmanagement.service.impl;
 
 import com.aza.stationmanagement.dto.appuser.AppUserCreateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordUpdateDTO;
+import com.aza.stationmanagement.dto.appuser.AppUserPasswordResetDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserResponseDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserStatusRequestDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserSummaryResponseDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserUpdateDTO;
 import com.aza.stationmanagement.entities.AppUser;
+import com.aza.stationmanagement.entities.AppUserAudit;
 import com.aza.stationmanagement.entities.Station;
+import com.aza.stationmanagement.entities.enums.RoleType;
 import com.aza.stationmanagement.entities.enums.UserStatus;
 import com.aza.stationmanagement.exception.BusinessRuleException;
 import com.aza.stationmanagement.exception.ResourceAlreadyExistsException;
 import com.aza.stationmanagement.exception.ResourceNotFoundException;
 import com.aza.stationmanagement.mapper.AppUserMapper;
 import com.aza.stationmanagement.repository.AppUserRepository;
+import com.aza.stationmanagement.repository.AppUserAuditRepository;
+import com.aza.stationmanagement.repository.SaleRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.repository.TransactionRepository;
 import com.aza.stationmanagement.service.interfaces.AppUserService;
+import com.aza.stationmanagement.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
+import java.time.LocalDateTime;
 
 import static com.aza.stationmanagement.utils.StringNormalizer.normalizeIdentifier;
 
@@ -35,20 +42,24 @@ public class AppUserServiceImpl implements AppUserService {
     private final AppUserRepository appUserRepository;
     private final StationRepository stationRepository;
     private final TransactionRepository transactionRepository;
+    private final SaleRepository saleRepository;
+    private final AppUserAuditRepository auditRepository;
     private final AppUserMapper appUserMapper;
     private final PasswordEncoder passwordEncoder;
+    private final CurrentUserService currentUserService;
 
     @Override
     @Transactional
     public AppUserResponseDTO create(AppUserCreateDTO requestDTO) {
-        String code = normalizeIdentifier(requestDTO.getCode());
         String username = normalizeLowercase(requestDTO.getUsername());
         String email = normalizeLowercase(requestDTO.getEmail());
 
-        validateUniqueValues(code, username, email);
+        validateUniqueValues(username, email);
+        Station station = findStation(requestDTO.getStationId());
+        currentUserService.requireSameStation(station.getId());
 
         AppUser appUser = appUserMapper.toEntity(requestDTO);
-        appUser.setCode(code);
+        appUser.setCode(generateCode(station));
         appUser.setFirstName(trimRequired(requestDTO.getFirstName(), "First name"));
         appUser.setLastName(trimRequired(requestDTO.getLastName(), "Last name"));
         appUser.setUsername(username);
@@ -56,20 +67,28 @@ public class AppUserServiceImpl implements AppUserService {
         appUser.setPhone(trimOptional(requestDTO.getPhone()));
         appUser.setPassword(passwordEncoder.encode(requestDTO.getPassword()));
         appUser.setUserStatus(UserStatus.ACTIVE);
-        appUser.setStation(findStation(requestDTO.getStationId()));
+        appUser.setMustChangePassword(true);
+        appUser.setTokenVersion(0);
+        appUser.setActivatedAt(null);
+        appUser.setStation(station);
 
-        return appUserMapper.toResponseDTO(appUserRepository.save(appUser));
+        AppUser saved = appUserRepository.save(appUser);
+        audit(saved.getId(), "CREATED", "role=" + saved.getRole());
+        return appUserMapper.toResponseDTO(saved);
     }
 
     @Override
     public AppUserResponseDTO findById(Long appUserId) {
-        return appUserMapper.toResponseDTO(findAppUser(appUserId));
+        AppUser appUser = findAppUser(appUserId);
+        currentUserService.requireSameStation(appUser.getStation().getId());
+        return appUserMapper.toResponseDTO(appUser);
     }
 
 
     @Override
     public List<AppUserSummaryResponseDTO> findAllByStation(Long stationId) {
         findStation(stationId);
+        currentUserService.requireSameStation(stationId);
 
         return appUserRepository.findAllByStationIdOrderByLastNameAscFirstNameAsc(stationId).stream()
                 .map(appUserMapper::toSummaryResponseDTO)
@@ -80,18 +99,12 @@ public class AppUserServiceImpl implements AppUserService {
     @Transactional
     public AppUserResponseDTO update(Long appUserId, AppUserUpdateDTO requestDTO) {
         AppUser appUser = findAppUser(appUserId);
+        currentUserService.requireSameStation(appUser.getStation().getId());
 
         if (!hasUpdate(requestDTO)) {
             throw new BusinessRuleException("At least one field must be provided for update");
         }
 
-        if (requestDTO.getCode() != null) {
-            String code = normalizeIdentifier(requestDTO.getCode());
-            if (appUserRepository.existsByCodeAndIdNot(code, appUserId)) {
-                throw new ResourceAlreadyExistsException("Another user with code " + code + " already exists");
-            }
-            appUser.setCode(code);
-        }
         if (requestDTO.getFirstName() != null) {
             appUser.setFirstName(trimRequired(requestDTO.getFirstName(), "First name"));
         }
@@ -116,22 +129,32 @@ public class AppUserServiceImpl implements AppUserService {
             appUser.setPhone(trimOptional(requestDTO.getPhone()));
         }
         if (requestDTO.getRole() != null) {
+            if (currentUserService.userId().equals(appUserId) && requestDTO.getRole() != appUser.getRole()) {
+                throw new BusinessRuleException("An administrator cannot modify their own role");
+            }
+            protectLastActiveAdmin(appUser, requestDTO.getRole(), appUser.getStation().getId(), appUser.getUserStatus());
             appUser.setRole(requestDTO.getRole());
         }
         if (requestDTO.getAddress() != null) {
             appUser.setAddress(requestDTO.getAddress());
         }
         if (requestDTO.getStationId() != null) {
-            appUser.setStation(findStation(requestDTO.getStationId()));
+            Station targetStation = findStation(requestDTO.getStationId());
+            currentUserService.requireSameStation(targetStation.getId());
+            protectLastActiveAdmin(appUser, appUser.getRole(), targetStation.getId(), appUser.getUserStatus());
+            appUser.setStation(targetStation);
         }
 
-        return appUserMapper.toResponseDTO(appUserRepository.save(appUser));
+        AppUser saved = appUserRepository.save(appUser);
+        audit(saved.getId(), "UPDATED", "Profile information updated");
+        return appUserMapper.toResponseDTO(saved);
     }
 
     @Override
     @Transactional
     public AppUserResponseDTO changeStatus(Long appUserId, AppUserStatusRequestDTO requestDTO) {
         AppUser appUser = findAppUser(appUserId);
+        currentUserService.requireSameStation(appUser.getStation().getId());
         UserStatus requestedStatus = requestDTO.getUserStatus();
 
         if (appUser.getUserStatus() == requestedStatus) {
@@ -140,23 +163,65 @@ public class AppUserServiceImpl implements AppUserService {
         if (appUser.getUserStatus() == UserStatus.TERMINATED) {
             throw new BusinessRuleException("A terminated user cannot change status");
         }
+        if (currentUserService.userId().equals(appUserId) && requestedStatus != UserStatus.ACTIVE) {
+            throw new BusinessRuleException("An administrator cannot deactivate their own account");
+        }
+        protectLastActiveAdmin(appUser, appUser.getRole(), appUser.getStation().getId(), requestedStatus);
 
         appUser.setUserStatus(requestedStatus);
-        return appUserMapper.toResponseDTO(appUserRepository.save(appUser));
+        appUser.setTokenVersion(appUser.getTokenVersion() + 1);
+        AppUser saved = appUserRepository.save(appUser);
+        audit(saved.getId(), "STATUS_CHANGED", "status=" + requestedStatus);
+        return appUserMapper.toResponseDTO(saved);
     }
 
     @Override
     @Transactional
-    public void changePassword(Long appUserId, AppUserPasswordUpdateDTO requestDTO) {
-        AppUser appUser = findAppUser(appUserId);
+    public void changeOwnPassword(AppUserPasswordUpdateDTO requestDTO) {
+        AppUser appUser = findAppUser(currentUserService.userId());
+        if (!passwordEncoder.matches(requestDTO.getCurrentPassword(), appUser.getPassword())) {
+            throw new BusinessRuleException("Current password is incorrect");
+        }
         appUser.setPassword(passwordEncoder.encode(requestDTO.getNewPassword()));
+        appUser.setMustChangePassword(false);
+        if (appUser.getActivatedAt() == null) {
+            appUser.setActivatedAt(LocalDateTime.now());
+        }
+        appUser.setTokenVersion(appUser.getTokenVersion() + 1);
         appUserRepository.save(appUser);
+        audit(appUser.getId(), "PASSWORD_CHANGED", "Password changed by account owner");
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(Long appUserId, AppUserPasswordResetDTO requestDTO) {
+        AppUser appUser = findAppUser(appUserId);
+        currentUserService.requireSameStation(appUser.getStation().getId());
+        if (currentUserService.userId().equals(appUserId)) {
+            throw new BusinessRuleException("Use the personal password change endpoint for your own account");
+        }
+        appUser.setPassword(passwordEncoder.encode(requestDTO.getTemporaryPassword()));
+        appUser.setMustChangePassword(true);
+        appUser.setTokenVersion(appUser.getTokenVersion() + 1);
+        appUserRepository.save(appUser);
+        audit(appUser.getId(), "PASSWORD_RESET", "Temporary password issued by administrator");
     }
 
     @Override
     @Transactional
     public void delete(Long appUserId) {
         AppUser appUser = findAppUser(appUserId);
+        currentUserService.requireSameStation(appUser.getStation().getId());
+
+        if (currentUserService.userId().equals(appUserId)) {
+            throw new BusinessRuleException("An administrator cannot delete their own account");
+        }
+        protectLastActiveAdmin(appUser, appUser.getRole(), appUser.getStation().getId(), UserStatus.TERMINATED);
+
+        if (appUser.getActivatedAt() != null) {
+            throw new BusinessRuleException(
+                    "An activated user cannot be deleted; change their status to TERMINATED instead");
+        }
 
         if (transactionRepository.existsByOperatorId(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because it is used as a transaction operator");
@@ -164,14 +229,15 @@ public class AppUserServiceImpl implements AppUserService {
         if (transactionRepository.existsByCashierId(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because it is used as a transaction cashier");
         }
+        if (saleRepository.existsByCashierId(appUserId)) {
+            throw new BusinessRuleException("User cannot be deleted because it is used as a sale cashier");
+        }
 
+        audit(appUser.getId(), "DELETED", "Account without business activity deleted");
         appUserRepository.delete(appUser);
     }
 
-    private void validateUniqueValues(String code, String username, String email) {
-        if (appUserRepository.existsByCode(code)) {
-            throw new ResourceAlreadyExistsException("A user with code " + code + " already exists");
-        }
+    private void validateUniqueValues(String username, String email) {
         if (appUserRepository.existsByUsername(username)) {
             throw new ResourceAlreadyExistsException("A user with username " + username + " already exists");
         }
@@ -181,8 +247,7 @@ public class AppUserServiceImpl implements AppUserService {
     }
 
     private boolean hasUpdate(AppUserUpdateDTO requestDTO) {
-        return requestDTO.getCode() != null || requestDTO.getFirstName() != null
-                || requestDTO.getLastName() != null || requestDTO.getUsername() != null
+        return requestDTO.getFirstName() != null || requestDTO.getLastName() != null || requestDTO.getUsername() != null
                 || requestDTO.getEmail() != null || requestDTO.getPhone() != null
                 || requestDTO.getRole() != null || requestDTO.getStationId() != null
                 || requestDTO.getAddress() != null;
@@ -212,5 +277,31 @@ public class AppUserServiceImpl implements AppUserService {
 
     private String trimOptional(String value) {
         return value == null ? null : value.trim();
+    }
+
+    private String generateCode(Station station) {
+        long sequence = appUserRepository.nextCodeSequenceValue();
+        return "%s-USR-%04d".formatted(normalizeIdentifier(station.getCode()), sequence);
+    }
+
+    private void protectLastActiveAdmin(AppUser user, RoleType newRole, Long newStationId, UserStatus newStatus) {
+        boolean leavesActiveAdminGroup = user.getRole() == RoleType.ADMIN
+                && user.getUserStatus() == UserStatus.ACTIVE
+                && (newRole != RoleType.ADMIN || newStatus != UserStatus.ACTIVE
+                || !user.getStation().getId().equals(newStationId));
+        if (leavesActiveAdminGroup && appUserRepository.countByStationIdAndRoleAndUserStatus(
+                user.getStation().getId(), RoleType.ADMIN, UserStatus.ACTIVE) <= 1) {
+            throw new BusinessRuleException("The station must keep at least one active administrator");
+        }
+    }
+
+    private void audit(Long targetUserId, String action, String details) {
+        AppUserAudit audit = new AppUserAudit();
+        audit.setActorUserId(currentUserService.userId());
+        audit.setTargetUserId(targetUserId);
+        audit.setAction(action);
+        audit.setDetails(details);
+        audit.setCreatedAt(LocalDateTime.now());
+        auditRepository.save(audit);
     }
 }

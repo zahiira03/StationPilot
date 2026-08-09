@@ -15,10 +15,6 @@ import lombok.Setter;
 @Setter
 public class AppUserCreateDTO {
 
-    @NotBlank(message = "User code is required")
-    @Size(max = 50, message = "User code must not exceed 50 characters")
-    private String code;
-
     @NotBlank(message = "First name is required")
     @Size(max = 100, message = "First name must not exceed 100 characters")
     private String firstName;

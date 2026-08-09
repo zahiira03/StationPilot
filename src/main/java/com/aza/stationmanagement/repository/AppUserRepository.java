@@ -6,6 +6,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import com.aza.stationmanagement.entities.enums.RoleType;
+import com.aza.stationmanagement.entities.enums.UserStatus;
+import org.springframework.data.jpa.repository.Query;
 
 @Repository
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
@@ -19,4 +22,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     List<AppUser> findAllByStationIdOrderByLastNameAscFirstNameAsc(Long stationId);
     List<AppUser> findAllByOrderByLastNameAscFirstNameAsc();
     Optional<AppUser> findByUsername(String username);
+    long countByStationIdAndRoleAndUserStatus(Long stationId, RoleType role, UserStatus status);
+
+    @Query(value = "select nextval('app_user_code_seq')", nativeQuery = true)
+    long nextCodeSequenceValue();
 }
