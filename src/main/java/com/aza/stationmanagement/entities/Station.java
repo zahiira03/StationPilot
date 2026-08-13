@@ -27,6 +27,10 @@ public class Station {
     @Embedded
     private Address address;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_user_id")
+    private AppUser createdBy;
+
     @OneToMany(mappedBy = "station", orphanRemoval = true)
     private List<Tank> tanks;
 

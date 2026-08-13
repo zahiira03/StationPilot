@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,6 +19,7 @@ public class NozzleController {
     private final NozzleService nozzleService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<NozzleResponseDTO> create(@Valid @RequestBody NozzleCreateDTO requestDTO) {
 
         NozzleResponseDTO response = nozzleService.create(requestDTO);
@@ -26,6 +28,7 @@ public class NozzleController {
     }
 
     @GetMapping("/{nozzleId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'CASHIER')")
     public ResponseEntity<NozzleResponseDTO> findById(@PathVariable Long nozzleId) {
 
         NozzleResponseDTO response = nozzleService.findById(nozzleId);
@@ -34,6 +37,7 @@ public class NozzleController {
     }
 
     @GetMapping("/pumps/{pumpId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'CASHIER')")
     public ResponseEntity<List<NozzleSummaryResponseDTO>> findAllByPump(
             @PathVariable Long pumpId) {
 
@@ -44,6 +48,7 @@ public class NozzleController {
     }
 
     @PutMapping("/{nozzleId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<NozzleResponseDTO> update(
             @PathVariable Long nozzleId,
             @Valid @RequestBody NozzleUpdateDTO requestDTO) {
@@ -54,6 +59,7 @@ public class NozzleController {
     }
 
     @PatchMapping("/{nozzleId}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR')")
     public ResponseEntity<NozzleResponseDTO> changeStatus(
             @PathVariable Long nozzleId,
             @Valid @RequestBody NozzleStatusRequestDTO requestDTO) {
@@ -65,6 +71,7 @@ public class NozzleController {
     }
 
     @DeleteMapping("/{nozzleId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(
             @PathVariable Long nozzleId) {
 

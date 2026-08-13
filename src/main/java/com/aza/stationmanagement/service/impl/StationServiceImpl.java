@@ -4,6 +4,7 @@ import com.aza.stationmanagement.dto.station.StationCreateDTO;
 import com.aza.stationmanagement.dto.station.StationResponseDTO;
 import com.aza.stationmanagement.dto.station.StationUpdateDTO;
 import com.aza.stationmanagement.entities.Station;
+import com.aza.stationmanagement.entities.AppUser;
 import com.aza.stationmanagement.exception.BusinessRuleException;
 import com.aza.stationmanagement.exception.ResourceAlreadyExistsException;
 import com.aza.stationmanagement.exception.ResourceNotFoundException;
@@ -13,6 +14,7 @@ import com.aza.stationmanagement.repository.PumpRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.repository.TankRepository;
 import com.aza.stationmanagement.service.interfaces.StationService;
+import com.aza.stationmanagement.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,7 @@ public class StationServiceImpl implements StationService {
     private final PumpRepository pumpRepository;
     private final AppUserRepository appUserRepository;
     private final StationMapper stationMapper;
+    private final CurrentUserService currentUserService;
 
     @Override
     @Transactional
@@ -43,8 +46,12 @@ public class StationServiceImpl implements StationService {
 
         Station station = stationMapper.toEntity(requestDTO);
 
+        AppUser creator = appUserRepository.findById(currentUserService.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Authenticated user was not found"));
+
         station.setCode(normalizedCode);
         station.setName(requestDTO.getName().trim());
+        station.setCreatedBy(creator);
 
         Station savedStation = stationRepository.save(station);
 
@@ -56,14 +63,14 @@ public class StationServiceImpl implements StationService {
 
         Station station = stationRepository.findById(stationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
+        requireStationAccess(station);
 
         return stationMapper.toResponseDTO(station);
     }
 
     @Override
     public List<StationResponseDTO> findAll() {
-        return stationRepository
-                .findAllByOrderByNameAsc()
+        return stationRepository.findAllByCreatedByIdOrderByNameAsc(currentUserService.userId())
                 .stream()
                 .map(stationMapper::toResponseDTO)
                 .toList();
@@ -74,6 +81,7 @@ public class StationServiceImpl implements StationService {
     public StationResponseDTO update(Long stationId, StationUpdateDTO requestDTO) {
         Station station = stationRepository.findById(stationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
+        requireCreatedByCurrentAdmin(station);
 
         String normalizedCode = normalizeIdentifier(requestDTO.getCode());
 
@@ -98,6 +106,7 @@ public class StationServiceImpl implements StationService {
     ) {
         Station station = stationRepository.findById(stationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Station not found with id: " + stationId));
+        requireCreatedByCurrentAdmin(station);
 
         if (tankRepository.existsByStationId(stationId)) {
             throw new BusinessRuleException("Station cannot be deleted because it contains tanks");
@@ -112,5 +121,21 @@ public class StationServiceImpl implements StationService {
         }
 
         stationRepository.delete(station);
+    }
+
+    private void requireStationAccess(Station station) {
+        if (currentUserService.isAdmin()) {
+            requireCreatedByCurrentAdmin(station);
+            return;
+        }
+        currentUserService.requireSameStation(station.getId());
+    }
+
+    private void requireCreatedByCurrentAdmin(Station station) {
+        if (station.getCreatedBy() == null
+                || !station.getCreatedBy().getId().equals(currentUserService.userId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You can only manage stations that you created");
+        }
     }
 }

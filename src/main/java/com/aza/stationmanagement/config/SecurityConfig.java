@@ -27,6 +27,8 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.http.HttpMethod;
 import com.aza.stationmanagement.security.JwtAuthenticationFilter;
+import com.aza.stationmanagement.security.RestAccessDeniedHandler;
+import com.aza.stationmanagement.security.RestAuthenticationEntryPoint;
 
 
 @Configuration
@@ -37,10 +39,16 @@ public class SecurityConfig {
 
     private final RsaKeysConfig rsaKeysConfig;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RestAuthenticationEntryPoint authenticationEntryPoint;
+    private final RestAccessDeniedHandler accessDeniedHandler;
 
-    public SecurityConfig(RsaKeysConfig rsaKeysConfig, JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(RsaKeysConfig rsaKeysConfig, JwtAuthenticationFilter jwtAuthenticationFilter,
+                          RestAuthenticationEntryPoint authenticationEntryPoint,
+                          RestAccessDeniedHandler accessDeniedHandler) {
         this.rsaKeysConfig = rsaKeysConfig;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.authenticationEntryPoint = authenticationEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
     }
 
     @Bean
@@ -67,6 +75,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/app-users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt ->
                         jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .addFilterAfter(jwtAuthenticationFilter, BearerTokenAuthenticationFilter.class)

@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,6 +22,7 @@ public class GradeController {
     private final GradeService gradeService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GradeResponseDTO> create(
             @Valid @RequestBody GradeCreateDTO requestDTO) {
 
@@ -32,6 +34,7 @@ public class GradeController {
     }
 
     @GetMapping("/{gradeId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'CASHIER')")
     public ResponseEntity<GradeResponseDTO> findById(
             @PathVariable Long gradeId) {
 
@@ -42,6 +45,7 @@ public class GradeController {
     }
 
     @GetMapping("/stations/{stationId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'CASHIER')")
     public ResponseEntity<List<GradeResponseDTO>> findAllByStation(
             @PathVariable Long stationId) {
 
@@ -52,6 +56,7 @@ public class GradeController {
     }
 
     @PutMapping("/{gradeId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GradeResponseDTO> update(
             @PathVariable Long gradeId,
             @Valid @RequestBody GradeUpdateDTO requestDTO) {
@@ -63,6 +68,7 @@ public class GradeController {
     }
 
     @PatchMapping("/{gradeId}/price")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GradeResponseDTO> updatePrice(
             @PathVariable Long gradeId,
             @Valid @RequestBody GradePriceRequestDTO requestDTO) {
@@ -76,6 +82,7 @@ public class GradeController {
     }
 
     @DeleteMapping("/{gradeId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(
             @PathVariable Long gradeId) {
 

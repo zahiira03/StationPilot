@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +21,7 @@ public class StationController {
     private final StationService stationService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<StationResponseDTO> create(@Valid @RequestBody StationCreateDTO requestDTO) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -27,18 +29,21 @@ public class StationController {
     }
 
     @GetMapping("/{stationId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'CASHIER')")
     public ResponseEntity<StationResponseDTO> findById(@PathVariable Long stationId) {
         return ResponseEntity.ok(stationService.findById(stationId)
         );
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<StationResponseDTO>> findAll() {
         return ResponseEntity.ok(stationService.findAll()
         );
     }
 
     @PutMapping("/{stationId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<StationResponseDTO> update(
             @PathVariable Long stationId,
             @Valid @RequestBody StationUpdateDTO requestDTO
@@ -49,6 +54,7 @@ public class StationController {
     }
 
     @DeleteMapping("/{stationId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(
             @PathVariable Long stationId
     ) {

@@ -14,6 +14,7 @@ import com.aza.stationmanagement.repository.GradeRepository;
 import com.aza.stationmanagement.repository.NozzleRepository;
 import com.aza.stationmanagement.repository.PumpRepository;
 import com.aza.stationmanagement.service.interfaces.NozzleService;
+import com.aza.stationmanagement.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class NozzleServiceImpl implements NozzleService {
     private final PumpRepository pumpRepository;
     private final GradeRepository gradeRepository;
     private final NozzleMapper nozzleMapper;
+    private final CurrentUserService currentUserService;
 
     @Override
     @Transactional
@@ -39,6 +41,7 @@ public class NozzleServiceImpl implements NozzleService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Pump not found with id: " + requestDTO.getPumpId())
                 );
+        currentUserService.requireSameStation(pump.getStation().getId());
 
         Grade grade = gradeRepository
                 .findById(requestDTO.getGradeId())
@@ -100,17 +103,16 @@ public class NozzleServiceImpl implements NozzleService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Nozzle not found with id: " + nozzleId
                 ));
+        currentUserService.requireSameStation(nozzle.getPump().getStation().getId());
 
         return nozzleMapper.toResponseDTO(nozzle);
     }
 
     @Override
     public List<NozzleSummaryResponseDTO> findAllByPump(Long pumpId) {
-        if (!pumpRepository.existsById(pumpId)) {
-            throw new ResourceNotFoundException(
-                    "Pump not found with id: " + pumpId
-            );
-        }
+        Pump pump = pumpRepository.findById(pumpId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pump not found with id: " + pumpId));
+        currentUserService.requireSameStation(pump.getStation().getId());
 
         return nozzleRepository
                 .findAllByPumpIdOrderByCodeAsc(pumpId)
@@ -131,6 +133,7 @@ public class NozzleServiceImpl implements NozzleService {
                                 "Nozzle not found with id: " + nozzleId
                         )
                 );
+        currentUserService.requireSameStation(nozzle.getPump().getStation().getId());
 
         if (nozzle.getNozzleStatus() == NozzleStatus.FUELLING) {
             throw new BusinessRuleException(
@@ -145,6 +148,7 @@ public class NozzleServiceImpl implements NozzleService {
                                         + requestDTO.getPumpId()
                         )
                 );
+        currentUserService.requireSameStation(targetPump.getStation().getId());
 
         Grade targetGrade = gradeRepository.findById(requestDTO.getGradeId())
                 .orElseThrow(() ->
@@ -256,6 +260,7 @@ public class NozzleServiceImpl implements NozzleService {
                                 "Nozzle not found with id: " + nozzleId
                         )
                 );
+        currentUserService.requireSameStation(nozzle.getPump().getStation().getId());
 
         NozzleStatus currentStatus = nozzle.getNozzleStatus();
 
@@ -294,6 +299,7 @@ public class NozzleServiceImpl implements NozzleService {
                                 "Nozzle not found with id: " + nozzleId
                         )
                 );
+        currentUserService.requireSameStation(nozzle.getPump().getStation().getId());
 
         if (nozzle.getNozzleStatus() == NozzleStatus.FUELLING) {
             throw new BusinessRuleException(

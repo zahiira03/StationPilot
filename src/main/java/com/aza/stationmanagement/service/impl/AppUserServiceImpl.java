@@ -232,6 +232,9 @@ public class AppUserServiceImpl implements AppUserService {
         if (saleRepository.existsByCashierId(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because it is used as a sale cashier");
         }
+        if (stationRepository.existsByCreatedById(appUserId)) {
+            throw new BusinessRuleException("User cannot be deleted because they created one or more stations");
+        }
 
         audit(appUser.getId(), "DELETED", "Account without business activity deleted");
         appUserRepository.delete(appUser);

@@ -15,6 +15,7 @@ public interface StationMapper {
     @Mapping(target = "tanks", ignore = true)
     @Mapping(target = "appUsers", ignore = true)
     @Mapping(target = "pumps", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     Station toEntity(StationCreateDTO requestDTO);
 
     @Mapping(
@@ -29,6 +30,7 @@ public interface StationMapper {
             target = "userCount",
             expression = "java(station.getAppUsers() == null ? 0 : station.getAppUsers().size())"
     )
+    @Mapping(target = "createdByUserId", source = "createdBy.id")
     StationResponseDTO toResponseDTO(Station station);
 
     @Mapping(target = "id", ignore = true)
@@ -37,6 +39,7 @@ public interface StationMapper {
     @Mapping(target = "tanks", ignore = true)
     @Mapping(target = "appUsers", ignore = true)
     @Mapping(target = "pumps", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     void updateEntity(
             StationUpdateDTO requestDTO,
             @MappingTarget Station station

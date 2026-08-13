@@ -21,4 +21,6 @@ public class StationResponseDTO {
     private int pumpCount;
 
     private int userCount;
+
+    private Long createdByUserId;
 }

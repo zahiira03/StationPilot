@@ -12,9 +12,15 @@ public class CurrentUserService {
     public Long userId() { return requiredLongClaim("userId"); }
     public Long stationId() { return requiredLongClaim("stationId"); }
 
+    public boolean isAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+    }
+
     public void requireSameStation(Long targetStationId) {
         if (!stationId().equals(targetStationId)) {
-            throw new AccessDeniedException("You cannot manage users from another station");
+            throw new AccessDeniedException("You cannot access resources from another station");
         }
     }
 

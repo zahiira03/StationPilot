@@ -11,5 +11,7 @@ public interface StationRepository extends JpaRepository<Station, Long> {
     boolean existsByCode(String code);
     boolean existsByCodeAndIdNot(String code, Long stationId);
     List<Station> findAllByOrderByNameAsc();
+    List<Station> findAllByCreatedByIdOrderByNameAsc(Long createdByUserId);
+    boolean existsByCreatedById(Long createdByUserId);
 
 }

@@ -9,6 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -19,6 +21,8 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final AppUserRepository appUserRepository;
+    private final RestAuthenticationEntryPoint authenticationEntryPoint;
+    private final RestAccessDeniedHandler accessDeniedHandler;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -36,14 +40,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (user == null || user.getUserStatus() != UserStatus.ACTIVE
                 || versionClaim == null || user.getTokenVersion() != versionClaim.longValue()) {
             SecurityContextHolder.clearContext();
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is no longer valid");
+            authenticationEntryPoint.commence(request, response,
+                    new BadCredentialsException("Token is no longer valid"));
             return;
         }
 
         boolean passwordEndpoint = request.getMethod().equals("PATCH")
                 && request.getRequestURI().equals("/api/app-users/me/password");
         if (user.isMustChangePassword() && !passwordEndpoint) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Password change is required");
+            accessDeniedHandler.handle(request, response,
+                    new AccessDeniedException("Password change is required"));
             return;
         }
         filterChain.doFilter(request, response);

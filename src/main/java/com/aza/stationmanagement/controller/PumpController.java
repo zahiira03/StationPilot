@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -36,24 +37,28 @@ public class PumpController {
 
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PumpResponseDTO> create(@Valid @RequestBody PumpCreateDTO requestDTO) {
         PumpResponseDTO response = pumpService.create(requestDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{pumpId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'CASHIER')")
     public ResponseEntity<PumpResponseDTO> findById(@PathVariable Long pumpId) {
         PumpResponseDTO response = pumpService.findById(pumpId);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/stations/{stationId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'CASHIER')")
     public ResponseEntity<List<IslandPumpsResponseDTO>> findAllByStation(@PathVariable Long stationId) {
         List<IslandPumpsResponseDTO> response = pumpService.findAllByStationGroupedByIsland(stationId);
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{pumpId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PumpResponseDTO> update(@PathVariable Long pumpId, @Valid @RequestBody PumpUpdateDTO requestDTO) {
         PumpResponseDTO response = pumpService.update(pumpId, requestDTO);
         return ResponseEntity.ok(response);
@@ -61,12 +66,14 @@ public class PumpController {
 
 
     @PatchMapping("/{pumpId}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR')")
     public ResponseEntity<PumpResponseDTO> changeStatus(@PathVariable Long pumpId, @Valid @RequestBody PumpStatusRequestDTO requestDTO) {
         PumpResponseDTO response =  pumpService.changeStatus(pumpId, requestDTO.getPumpStatus());
         return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{pumpId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long pumpId) {
         pumpService.delete(pumpId);
         return ResponseEntity.noContent().build();

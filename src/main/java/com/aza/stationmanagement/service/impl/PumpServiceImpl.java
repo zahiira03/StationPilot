@@ -12,6 +12,7 @@ import com.aza.stationmanagement.repository.NozzleRepository;
 import com.aza.stationmanagement.repository.PumpRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.service.interfaces.PumpService;
+import com.aza.stationmanagement.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,12 +30,14 @@ public class PumpServiceImpl implements PumpService {
     private final StationRepository stationRepository;
     private final PumpMapper pumpMapper;
     private final NozzleRepository nozzleRepository;
+    private final CurrentUserService currentUserService;
 
     @Override
     @Transactional
     public PumpResponseDTO create(PumpCreateDTO requestDTO) {
         Station station = stationRepository.findById(requestDTO.getStationId()).orElseThrow(() ->
                         new ResourceNotFoundException("Station not found with id: " + requestDTO.getStationId()));
+        currentUserService.requireSameStation(station.getId());
 
         String normalizedCode = normalizeIdentifier(requestDTO.getCode());
 
@@ -66,12 +69,14 @@ public class PumpServiceImpl implements PumpService {
     public PumpResponseDTO findById(Long pumpId) {
         Pump pump = pumpRepository.findById(pumpId).orElseThrow(() ->
                         new ResourceNotFoundException("Pump not found with id:" + pumpId));
+        currentUserService.requireSameStation(pump.getStation().getId());
 
         return pumpMapper.toResponseDTO(pump);
     }
 
     @Override
     public List<IslandPumpsResponseDTO> findAllByStationGroupedByIsland(Long stationId) {
+        currentUserService.requireSameStation(stationId);
         if (!stationRepository.existsById(stationId)) {
             throw new ResourceNotFoundException("Station not found with id:" + stationId);
         }
@@ -107,6 +112,7 @@ public class PumpServiceImpl implements PumpService {
                                 "Pump not found with id: " + pumpId
                         )
                 );
+        currentUserService.requireSameStation(pump.getStation().getId());
 
         Station targetStation = stationRepository
                 .findById(requestDTO.getStationId())
@@ -116,6 +122,7 @@ public class PumpServiceImpl implements PumpService {
                                         + requestDTO.getStationId()
                         )
                 );
+        currentUserService.requireSameStation(targetStation.getId());
 
         boolean stationChanged =
                 !pump.getStation().getId()
@@ -194,6 +201,7 @@ public class PumpServiceImpl implements PumpService {
     @Transactional
     public PumpResponseDTO changeStatus(Long pumpId,  PumpStatus status) {
         Pump pump = pumpRepository.findById(pumpId).orElseThrow(() -> new ResourceNotFoundException("Pump not found with id: " + pumpId));
+        currentUserService.requireSameStation(pump.getStation().getId());
 
 
         if (pump.getPumpStatus() == status) {
@@ -209,6 +217,7 @@ public class PumpServiceImpl implements PumpService {
     @Transactional
     public void delete(Long pumpId) {
         Pump pump = pumpRepository.findById(pumpId).orElseThrow(() -> new ResourceNotFoundException("Pump not found with id: " + pumpId));
+        currentUserService.requireSameStation(pump.getStation().getId());
 
         if (nozzleRepository.existsByPumpId(pumpId)) {
             throw new BusinessRuleException(

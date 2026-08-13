@@ -12,6 +12,7 @@ import com.aza.stationmanagement.exception.ResourceNotFoundException;
 import com.aza.stationmanagement.mapper.GradeMapper;
 import com.aza.stationmanagement.repository.*;
 import com.aza.stationmanagement.service.interfaces.GradeService;
+import com.aza.stationmanagement.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class GradeServiceImpl implements GradeService {
     private final NozzleRepository nozzleRepository;
     private final TransactionRepository transactionRepository;
     private final GradeMapper gradeMapper;
+    private final CurrentUserService currentUserService;
 
     @Override
     @Transactional
@@ -46,6 +48,7 @@ public class GradeServiceImpl implements GradeService {
         }
 
         Long stationId = tank.getStation().getId();
+        currentUserService.requireSameStation(stationId);
 
         String normalizedCode = normalizeIdentifier(requestDTO.getCode());
 
@@ -77,12 +80,15 @@ public class GradeServiceImpl implements GradeService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Grade not found with id: " + gradeId)
                 );
+        currentUserService.requireSameStation(grade.getTank().getStation().getId());
 
         return gradeMapper.toResponseDTO(grade);
     }
 
     @Override
     public List<GradeResponseDTO> findAllByStation(Long stationId) {
+
+        currentUserService.requireSameStation(stationId);
 
         if (!stationRepository.existsById(stationId)) {
             throw new ResourceNotFoundException("Station not found with id: " + stationId);
@@ -103,6 +109,7 @@ public class GradeServiceImpl implements GradeService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Grade not found with id: " + gradeId)
                 );
+        currentUserService.requireSameStation(grade.getTank().getStation().getId());
 
         if (nozzleRepository.existsByGradeIdAndNozzleStatus(gradeId, NozzleStatus.FUELLING)) {
             throw new BusinessRuleException("Grade cannot be updated while fuelling is in progress");
@@ -114,6 +121,7 @@ public class GradeServiceImpl implements GradeService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Tank not found with id: " + requestDTO.getTankId())
                 );
+        currentUserService.requireSameStation(targetTank.getStation().getId());
 
         boolean tankChanged = !currentTank.getId().equals(targetTank.getId());
 
@@ -188,6 +196,7 @@ public class GradeServiceImpl implements GradeService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Grade not found with id: " + gradeId)
                 );
+        currentUserService.requireSameStation(grade.getTank().getStation().getId());
 
 
         if (Double.compare(grade.getPricePerLiter(), pricePerLiter) == 0) {
@@ -218,6 +227,7 @@ public class GradeServiceImpl implements GradeService {
                                 "Grade not found with id: " + gradeId
                         )
                 );
+        currentUserService.requireSameStation(grade.getTank().getStation().getId());
 
         if (nozzleRepository.existsByGradeId(gradeId)) {
             throw new BusinessRuleException(
