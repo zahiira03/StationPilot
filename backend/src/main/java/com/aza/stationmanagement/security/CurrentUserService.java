@@ -1,6 +1,8 @@
 package com.aza.stationmanagement.security;
 
 import com.aza.stationmanagement.exception.BusinessRuleException;
+import com.aza.stationmanagement.repository.StationRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -8,7 +10,10 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class CurrentUserService {
+    private final StationRepository stationRepository;
+
     public Long userId() { return requiredLongClaim("userId"); }
     public Long stationId() { return requiredLongClaim("stationId"); }
 
@@ -19,6 +24,13 @@ public class CurrentUserService {
     }
 
     public void requireSameStation(Long targetStationId) {
+        if (isAdmin()) {
+            if (!stationRepository.existsByIdAndCreatedById(targetStationId, userId())) {
+                throw new AccessDeniedException("You can only access stations that you created");
+            }
+            return;
+        }
+
         if (!stationId().equals(targetStationId)) {
             throw new AccessDeniedException("You cannot access resources from another station");
         }

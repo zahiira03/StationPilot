@@ -3,6 +3,7 @@ package com.aza.stationmanagement.service;
 import com.aza.stationmanagement.dto.auth.LoginRequestDTO;
 import com.aza.stationmanagement.dto.auth.LoginResponseDTO;
 import com.aza.stationmanagement.security.JwtService;
+import com.aza.stationmanagement.security.CustomUserDetails;
 import com.aza.stationmanagement.utils.StringNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -34,10 +35,14 @@ public class AuthenticationService {
         String accessToken =
                 jwtService.generateToken(authentication);
 
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
         return new LoginResponseDTO(
                 accessToken,
                 "Bearer",
-                TOKEN_EXPIRATION_SECONDS
+                TOKEN_EXPIRATION_SECONDS,
+                userDetails.isMustChangePassword()
         );
     }
 }

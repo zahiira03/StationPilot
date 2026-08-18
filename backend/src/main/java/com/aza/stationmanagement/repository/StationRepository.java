@@ -13,5 +13,6 @@ public interface StationRepository extends JpaRepository<Station, Long> {
     List<Station> findAllByOrderByNameAsc();
     List<Station> findAllByCreatedByIdOrderByNameAsc(Long createdByUserId);
     boolean existsByCreatedById(Long createdByUserId);
+    boolean existsByIdAndCreatedById(Long stationId, Long createdByUserId);
 
 }

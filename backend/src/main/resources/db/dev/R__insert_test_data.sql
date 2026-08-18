@@ -203,3 +203,16 @@ SELECT
 FROM stations s
 WHERE s.code = 'ST-MRK-01'
     ON CONFLICT (username) DO NOTHING;
+
+-- =====================================================
+-- 7. CREATEUR DES STATIONS DE DEMONSTRATION
+-- Les donnees historiques ont ete inserees avant l'ajout de created_by_user_id.
+-- En environnement dev uniquement, elles appartiennent a l'admin de test.
+-- Un createur deja renseigne n'est jamais remplace.
+-- =====================================================
+UPDATE stations AS station
+SET created_by_user_id = admin_user.id
+FROM app_users AS admin_user
+WHERE admin_user.username = 'admin'
+  AND station.code IN ('ST-AGA-01', 'ST-MRK-01')
+  AND station.created_by_user_id IS NULL;

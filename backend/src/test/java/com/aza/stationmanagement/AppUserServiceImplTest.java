@@ -13,9 +13,13 @@ import com.aza.stationmanagement.exception.ResourceAlreadyExistsException;
 import com.aza.stationmanagement.exception.ResourceNotFoundException;
 import com.aza.stationmanagement.mapper.AppUserMapper;
 import com.aza.stationmanagement.repository.AppUserRepository;
+import com.aza.stationmanagement.repository.AppUserAuditRepository;
+import com.aza.stationmanagement.repository.SaleRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.repository.TransactionRepository;
 import com.aza.stationmanagement.service.impl.AppUserServiceImpl;
+import com.aza.stationmanagement.security.CurrentUserService;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -24,11 +28,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,13 +43,19 @@ class AppUserServiceImplTest {
     @Mock AppUserRepository appUserRepository;
     @Mock StationRepository stationRepository;
     @Mock TransactionRepository transactionRepository;
+    @Mock SaleRepository saleRepository;
+    @Mock AppUserAuditRepository auditRepository;
     @Mock AppUserMapper appUserMapper;
+    @Mock PasswordEncoder passwordEncoder;
+    @Mock CurrentUserService currentUserService;
     @InjectMocks AppUserServiceImpl appUserService;
 
     @Test
     void createNormalizesValuesAndSetsActiveStatus() {
         AppUserCreateDTO request = createRequest();
         when(stationRepository.findById(2L)).thenReturn(Optional.of(station(2L)));
+        when(appUserRepository.nextCodeSequenceValue()).thenReturn(1L);
+        when(passwordEncoder.encode("password1")).thenReturn("encoded-password");
         when(appUserMapper.toEntity(request)).thenReturn(new AppUser());
         when(appUserRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -51,21 +63,20 @@ class AppUserServiceImplTest {
 
         ArgumentCaptor<AppUser> captured = ArgumentCaptor.forClass(AppUser.class);
         verify(appUserRepository).save(captured.capture());
-        assertThat(captured.getValue().getCode()).isEqualTo("USER-01");
+        assertThat(captured.getValue().getCode()).isEqualTo("ST001-USR-0001");
         assertThat(captured.getValue().getUsername()).isEqualTo("alice");
         assertThat(captured.getValue().getEmail()).isEqualTo("alice@example.com");
         assertThat(captured.getValue().getUserStatus()).isEqualTo(UserStatus.ACTIVE);
     }
 
     @Test
-    void createRejectsDuplicateCodeAndUnknownStation() {
-        when(appUserRepository.existsByCode("USER-01")).thenReturn(true);
+    void createRejectsDuplicateUsernameAndUnknownStation() {
+        when(appUserRepository.existsByUsername("alice")).thenReturn(true);
         assertThatThrownBy(() -> appUserService.create(createRequest()))
                 .isInstanceOf(ResourceAlreadyExistsException.class);
 
-        when(appUserRepository.existsByCode("USER-01")).thenReturn(false);
+        when(appUserRepository.existsByUsername("alice")).thenReturn(false);
         when(stationRepository.findById(2L)).thenReturn(Optional.empty());
-        when(appUserMapper.toEntity(any())).thenReturn(new AppUser());
         assertThatThrownBy(() -> appUserService.create(createRequest()))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
@@ -101,28 +112,57 @@ class AppUserServiceImplTest {
     void passwordChangeAndDeletionRespectBusinessRules() {
         AppUser user = user(UserStatus.ACTIVE);
         when(appUserRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(currentUserService.userId()).thenReturn(1L);
+        when(passwordEncoder.matches("oldpassword", user.getPassword())).thenReturn(true);
+        when(passwordEncoder.encode("newpassword")).thenReturn("encoded-newpassword");
         AppUserPasswordUpdateDTO password = new AppUserPasswordUpdateDTO();
+        password.setCurrentPassword("oldpassword");
         password.setNewPassword("newpassword");
-        appUserService.changePassword(1L, password);
-        assertThat(user.getPassword()).isEqualTo("newpassword");
+        appUserService.changeOwnPassword(password);
+        assertThat(user.getPassword()).isEqualTo("encoded-newpassword");
 
-        when(transactionRepository.existsByOperatorId(1L)).thenReturn(true);
+        when(currentUserService.userId()).thenReturn(2L);
         assertThatThrownBy(() -> appUserService.delete(1L)).isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    void deleteRejectsActivatedAccountAndKeepsItForTermination() {
+        AppUser user = user(UserStatus.ACTIVE);
+        user.setActivatedAt(LocalDateTime.now());
+        when(appUserRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(currentUserService.userId()).thenReturn(2L);
+
+        assertThatThrownBy(() -> appUserService.delete(1L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("TERMINATED");
+        verify(appUserRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteAllowsUnactivatedAccountWithoutBusinessActivity() {
+        AppUser user = user(UserStatus.ACTIVE);
+        when(appUserRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(currentUserService.userId()).thenReturn(2L);
+
+        appUserService.delete(1L);
+
+        verify(appUserRepository).delete(user);
     }
 
     private AppUserCreateDTO createRequest() {
         AppUserCreateDTO request = new AppUserCreateDTO();
-        request.setCode(" user-01 "); request.setFirstName(" Alice "); request.setLastName(" Smith ");
+        request.setFirstName(" Alice "); request.setLastName(" Smith ");
         request.setUsername(" Alice "); request.setEmail(" Alice@Example.COM "); request.setPassword("password1");
         request.setRole(RoleType.OPERATOR); request.setStationId(2L);
         return request;
     }
 
     private AppUser user(UserStatus status) {
-        AppUser user = new AppUser(); user.setId(1L); user.setUserStatus(status); user.setStation(station(2L)); return user;
+        AppUser user = new AppUser(); user.setId(1L); user.setRole(RoleType.OPERATOR);
+        user.setUserStatus(status); user.setStation(station(2L)); return user;
     }
 
     private Station station(Long id) {
-        Station station = new Station(); station.setId(id); station.setName("Station"); return station;
+        Station station = new Station(); station.setId(id); station.setCode("ST001"); station.setName("Station"); return station;
     }
 }
