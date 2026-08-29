@@ -3,12 +3,29 @@ package com.aza.stationmanagement.entities;
 import com.aza.stationmanagement.entities.enums.RoleType;
 import com.aza.stationmanagement.entities.enums.UserStatus;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "app_users")
+@Table(
+        name = "app_users",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_app_users_code",
+                        columnNames = "code"
+                ),
+                @UniqueConstraint(
+                        name = "uk_app_users_username",
+                        columnNames = "username"
+                ),
+                @UniqueConstraint(
+                        name = "uk_app_users_email",
+                        columnNames = "email"
+                )
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,40 +35,39 @@ public class AppUser {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "code", unique = true)
+    @Column(name = "code", nullable = false)
     private String code;
 
-    @Column(name = "first_name")
+    @Column(name = "first_name", nullable = false)
     private String firstName;
 
-    @Column(name = "last_name")
+    @Column(name = "last_name", nullable = false)
     private String lastName;
 
-    @Column(name = "username", unique = true)
+    @Column(name = "username", nullable = false)
     private String username;
 
-    @Column(name = "email", unique = true)
+    @Column(name = "email", nullable = false)
     private String email;
 
-    @Column(name ="phone")
+    @Column(name = "phone")
     private String phone;
 
-    @Column(name = "password")
-    private String password;
+    @Column(name = "password", nullable = false)
+    private  String password;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "role")
+    @Column(name = "role", nullable = false)
     private RoleType role;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "user_status")
+    @Column(name = "user_status", nullable = false)
     private UserStatus userStatus;
 
     @Embedded
     private Address address;
 
-    // relation "employs" — Station 1 -- 1..* AppUser
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "station_id", nullable = false)
     private Station station;
 }

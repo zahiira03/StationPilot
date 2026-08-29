@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+    boolean existsByOperatorId(Long operatorId);
+    boolean existsByCashierId(Long cashierId);
 }
