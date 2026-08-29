@@ -1,17 +1,21 @@
 package com.aza.stationmanagement.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 @Entity
-@Table(name = "shop_items")
+@Table(
+        name = "shop_items",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_shop_items_station_code",
+                columnNames = {"station_id", "code"}
+        )
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,12 +25,35 @@ public class ShopItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name")
+    @Column(name = "code", nullable = false, length = 50)
+    private String code;
+
+    @Column(name = "name", nullable = false, length = 150)
     private String name;
 
-    @Column(name = "price")
-    private double price;
+    @Column(name = "selling_price", nullable = false, precision = 19, scale = 2)
+    private BigDecimal sellingPrice;
 
-    @Column(name = "stock")
+    @Column(name = "stock", nullable = false)
     private int stock;
+
+    @Column(name = "minimum_stock", nullable = false)
+    private int minimumStock;
+
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "station_id", nullable = false)
+    private Station station;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 }
