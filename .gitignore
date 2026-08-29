@@ -34,3 +34,11 @@ build/
 src/main/resources/application.properties
 src/main/resources/certs/private.pem
 src/main/resources/certs/keypair.pem
+backend/src/main/resources/application.properties
+backend/src/main/resources/certs/private.pem
+backend/src/main/resources/certs/keypair.pem
+
+### Angular ###
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
