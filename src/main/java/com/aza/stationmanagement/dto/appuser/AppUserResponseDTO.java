@@ -19,6 +19,7 @@ public class AppUserResponseDTO {
     private String phone;
     private RoleType role;
     private UserStatus userStatus;
+    private boolean mustChangePassword;
     private Address address;
     private Long stationId;
     private String stationCode;

@@ -1,0 +1,30 @@
+package com.aza.stationmanagement.security;
+
+import com.aza.stationmanagement.exception.BusinessRuleException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+
+@Service
+public class CurrentUserService {
+    public Long userId() { return requiredLongClaim("userId"); }
+    public Long stationId() { return requiredLongClaim("stationId"); }
+
+    public void requireSameStation(Long targetStationId) {
+        if (!stationId().equals(targetStationId)) {
+            throw new AccessDeniedException("You cannot manage users from another station");
+        }
+    }
+
+    private Long requiredLongClaim(String name) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
+            throw new BusinessRuleException("Authenticated user context is unavailable");
+        }
+        Number value = jwt.getClaim(name);
+        if (value == null) throw new BusinessRuleException("Missing JWT claim: " + name);
+        return value.longValue();
+    }
+}

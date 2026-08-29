@@ -11,8 +11,12 @@ import org.mapstruct.Mapping;
 public interface AppUserMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "code", ignore = true)
     @Mapping(target = "password", ignore = true)
     @Mapping(target = "userStatus", ignore = true)
+    @Mapping(target = "mustChangePassword", ignore = true)
+    @Mapping(target = "tokenVersion", ignore = true)
+    @Mapping(target = "activatedAt", ignore = true)
     @Mapping(target = "station", ignore = true)
     AppUser toEntity(AppUserCreateDTO requestDTO);
 

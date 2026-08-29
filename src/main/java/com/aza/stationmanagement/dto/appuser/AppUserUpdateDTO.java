@@ -13,9 +13,6 @@ import lombok.Setter;
 @Setter
 public class AppUserUpdateDTO {
 
-    @Size(max = 50, message = "User code must not exceed 50 characters")
-    private String code;
-
     @Size(max = 100, message = "First name must not exceed 100 characters")
     private String firstName;
 
