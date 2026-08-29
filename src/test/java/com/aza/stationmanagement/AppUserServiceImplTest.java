@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -38,6 +39,7 @@ class AppUserServiceImplTest {
     @Mock StationRepository stationRepository;
     @Mock TransactionRepository transactionRepository;
     @Mock AppUserMapper appUserMapper;
+    @Mock PasswordEncoder passwordEncoder;
     @InjectMocks AppUserServiceImpl appUserService;
 
     @Test
@@ -45,6 +47,7 @@ class AppUserServiceImplTest {
         AppUserCreateDTO request = createRequest();
         when(stationRepository.findById(2L)).thenReturn(Optional.of(station(2L)));
         when(appUserMapper.toEntity(request)).thenReturn(new AppUser());
+        when(passwordEncoder.encode("password1")).thenReturn("encoded-password1");
         when(appUserRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         appUserService.create(request);
@@ -103,8 +106,9 @@ class AppUserServiceImplTest {
         when(appUserRepository.findById(1L)).thenReturn(Optional.of(user));
         AppUserPasswordUpdateDTO password = new AppUserPasswordUpdateDTO();
         password.setNewPassword("newpassword");
+        when(passwordEncoder.encode("newpassword")).thenReturn("encoded-newpassword");
         appUserService.changePassword(1L, password);
-        assertThat(user.getPassword()).isEqualTo("newpassword");
+        assertThat(user.getPassword()).isEqualTo("encoded-newpassword");
 
         when(transactionRepository.existsByOperatorId(1L)).thenReturn(true);
         assertThatThrownBy(() -> appUserService.delete(1L)).isInstanceOf(BusinessRuleException.class);
