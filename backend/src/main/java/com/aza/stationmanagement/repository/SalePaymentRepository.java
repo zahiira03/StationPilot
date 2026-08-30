@@ -2,6 +2,7 @@ package com.aza.stationmanagement.repository;
 
 import com.aza.stationmanagement.entities.SalePayment;
 import com.aza.stationmanagement.entities.enums.PaymentStatus;
+import com.aza.stationmanagement.entities.enums.PaymentMethod;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,6 +24,19 @@ public interface SalePaymentRepository extends JpaRepository<SalePayment, Long> 
             """)
     BigDecimal sumAmountBySaleIdAndStatus(
             @Param("saleId") Long saleId,
+            @Param("status") PaymentStatus status
+    );
+
+    @Query("""
+            select coalesce(sum(payment.amount), 0)
+            from SalePayment payment
+            where payment.sale.cashRegisterSession.id = :sessionId
+              and payment.paymentMethod = :method
+              and payment.status = :status
+            """)
+    BigDecimal sumAmountBySessionMethodAndStatus(
+            @Param("sessionId") Long sessionId,
+            @Param("method") PaymentMethod method,
             @Param("status") PaymentStatus status
     );
 }

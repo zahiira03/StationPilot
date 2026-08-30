@@ -12,6 +12,8 @@ import java.util.Optional;
 @Repository
 public interface CashRegisterSessionRepository extends JpaRepository<CashRegisterSession, Long> {
 
+    boolean existsByReference(String reference);
+
     Optional<CashRegisterSession> findByIdAndStationId(Long sessionId, Long stationId);
 
     Optional<CashRegisterSession> findFirstByCashierIdAndStatusOrderByOpenedAtDesc(

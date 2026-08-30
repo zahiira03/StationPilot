@@ -99,4 +99,34 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(body);
     }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ErrorResponse> handleInsufficientStock(InsufficientStockException ex) {
+        return error(HttpStatus.CONFLICT, "Insufficient Stock", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidSaleStateException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidSaleState(InvalidSaleStateException ex) {
+        return error(HttpStatus.CONFLICT, "Invalid Sale State", ex.getMessage());
+    }
+
+    @ExceptionHandler(CashRegisterSessionException.class)
+    public ResponseEntity<ErrorResponse> handleCashRegisterSession(CashRegisterSessionException ex) {
+        return error(HttpStatus.CONFLICT, "Cash Register Conflict", ex.getMessage());
+    }
+
+    @ExceptionHandler(PaymentProcessingException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentProcessing(PaymentProcessingException ex) {
+        return error(HttpStatus.UNPROCESSABLE_CONTENT, "Payment Rejected", ex.getMessage());
+    }
+
+    private ResponseEntity<ErrorResponse> error(HttpStatus status, String error, String message) {
+        ErrorResponse body = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(status.value())
+                .error(error)
+                .message(message)
+                .build();
+        return ResponseEntity.status(status).body(body);
+    }
 }
