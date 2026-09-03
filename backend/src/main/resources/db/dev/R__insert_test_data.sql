@@ -15,25 +15,29 @@ SELECT 'ST-MRK-01', 'Station Marrakech Sud', 'Route de Casablanca', 'Marrakech',
 
 -- =====================================================
 -- 2. GRADES
--- V3 impose actuellement une unicite globale de grades.code.
+-- Le code d'un grade est unique dans sa station.
 -- =====================================================
-INSERT INTO grades (code, name, price_per_liter)
-VALUES
-    ('GASOIL-AGA', 'Gasoil', 12.50),
-    ('SP95-AGA', 'Sans Plomb 95', 14.20),
-    ('GASOIL-MRK', 'Gasoil', 12.60),
-    ('SP95-MRK', 'Sans Plomb 95', 14.30)
-    ON CONFLICT (code) DO NOTHING;
+INSERT INTO grades (code, name, price_per_liter, station_id)
+SELECT grade_data.code, grade_data.name, grade_data.price, station.id
+FROM (VALUES
+    ('GASOIL-AGA', 'Gasoil', 12.50, 'ST-AGA-01'),
+    ('SP95-AGA', 'Sans Plomb 95', 14.20, 'ST-AGA-01'),
+    ('GASOIL-MRK', 'Gasoil', 12.60, 'ST-MRK-01'),
+    ('SP95-MRK', 'Sans Plomb 95', 14.30, 'ST-MRK-01')
+) AS grade_data(code, name, price, station_code)
+JOIN stations station ON station.code = grade_data.station_code
+ON CONFLICT (station_id, code) DO NOTHING;
 
 -- =====================================================
 -- 3. TANKS
--- Un grade ne peut etre lie qu'a un seul tank (uk_tanks_grade_id).
+-- Plusieurs cuves d'une meme station peuvent contenir le meme grade.
 -- =====================================================
 INSERT INTO tanks
-(code, name, location, capacity, current_stock, minimum_alert_level,
- critical_level, allowed_difference_threshold, status, station_id, grade_id)
+(code, name, location, capacity, usable_capacity, current_stock,
+ minimum_operational_stock, minimum_alert_level, critical_level,
+ allowed_difference_threshold, stock_level, station_id, grade_id)
 SELECT
-    'TK-AGA-G01', 'Cuve Gasoil Agadir', 'Zone A', 30000, 22000, 6000,
+    'TK-AGA-G01', 'Cuve Gasoil Agadir', 'Zone A', 30000, 28500, 22000, 500, 6000,
     3000, 150, 'NORMAL', s.id, g.id
 FROM stations s
          JOIN grades g ON g.code = 'GASOIL-AGA'
@@ -43,10 +47,11 @@ WHERE s.code = 'ST-AGA-01'
 );
 
 INSERT INTO tanks
-(code, name, location, capacity, current_stock, minimum_alert_level,
- critical_level, allowed_difference_threshold, status, station_id, grade_id)
+(code, name, location, capacity, usable_capacity, current_stock,
+ minimum_operational_stock, minimum_alert_level, critical_level,
+ allowed_difference_threshold, stock_level, station_id, grade_id)
 SELECT
-    'TK-AGA-S95', 'Cuve SP95 Agadir', 'Zone B', 20000, 14500, 4000,
+    'TK-AGA-S95', 'Cuve SP95 Agadir', 'Zone B', 20000, 19000, 14500, 400, 4000,
     2000, 100, 'NORMAL', s.id, g.id
 FROM stations s
          JOIN grades g ON g.code = 'SP95-AGA'
@@ -56,10 +61,11 @@ WHERE s.code = 'ST-AGA-01'
 );
 
 INSERT INTO tanks
-(code, name, location, capacity, current_stock, minimum_alert_level,
- critical_level, allowed_difference_threshold, status, station_id, grade_id)
+(code, name, location, capacity, usable_capacity, current_stock,
+ minimum_operational_stock, minimum_alert_level, critical_level,
+ allowed_difference_threshold, stock_level, station_id, grade_id)
 SELECT
-    'TK-MRK-G01', 'Cuve Gasoil Marrakech', 'Zone A', 30000, 18500, 6000,
+    'TK-MRK-G01', 'Cuve Gasoil Marrakech', 'Zone A', 30000, 28500, 18500, 500, 6000,
     3000, 150, 'NORMAL', s.id, g.id
 FROM stations s
          JOIN grades g ON g.code = 'GASOIL-MRK'
@@ -69,10 +75,11 @@ WHERE s.code = 'ST-MRK-01'
 );
 
 INSERT INTO tanks
-(code, name, location, capacity, current_stock, minimum_alert_level,
- critical_level, allowed_difference_threshold, status, station_id, grade_id)
+(code, name, location, capacity, usable_capacity, current_stock,
+ minimum_operational_stock, minimum_alert_level, critical_level,
+ allowed_difference_threshold, stock_level, station_id, grade_id)
 SELECT
-    'TK-MRK-S95', 'Cuve SP95 Marrakech', 'Zone B', 20000, 12500, 4000,
+    'TK-MRK-S95', 'Cuve SP95 Marrakech', 'Zone B', 20000, 19000, 12500, 400, 4000,
     2000, 100, 'NORMAL', s.id, g.id
 FROM stations s
          JOIN grades g ON g.code = 'SP95-MRK'
@@ -110,45 +117,45 @@ WHERE s.code = 'ST-MRK-01'
 
 -- =====================================================
 -- 5. NOZZLES
--- Chaque nozzle utilise un grade stocke dans la station de sa pompe.
+-- Chaque nozzle est relie a la cuve physique qui l'alimente.
 -- =====================================================
 INSERT INTO nozzles
 (code, serial_number, flow_rate, total_dispensed_volume,
- last_maintenance_date, nozzle_status, pump_id, grade_id)
-SELECT 'NZ-01', 'SN-NZ-AGA-0001', 40, 0, DATE '2026-07-01', 'IDLE', p.id, g.id
+ last_maintenance_date, nozzle_status, pump_id, tank_id)
+SELECT 'NZ-01', 'SN-NZ-AGA-0001', 40, 0, DATE '2026-07-01', 'IDLE', p.id, t.id
 FROM pumps p
          JOIN stations s ON s.id = p.station_id
-         JOIN grades g ON g.code = 'GASOIL-AGA'
+         JOIN tanks t ON t.station_id = s.id AND t.code = 'TK-AGA-G01'
 WHERE s.code = 'ST-AGA-01' AND p.code = 'P-AGA-01'
     ON CONFLICT (pump_id, code) DO NOTHING;
 
 INSERT INTO nozzles
 (code, serial_number, flow_rate, total_dispensed_volume,
- last_maintenance_date, nozzle_status, pump_id, grade_id)
-SELECT 'NZ-02', 'SN-NZ-AGA-0002', 35, 0, DATE '2026-07-01', 'IDLE', p.id, g.id
+ last_maintenance_date, nozzle_status, pump_id, tank_id)
+SELECT 'NZ-02', 'SN-NZ-AGA-0002', 35, 0, DATE '2026-07-01', 'IDLE', p.id, t.id
 FROM pumps p
          JOIN stations s ON s.id = p.station_id
-         JOIN grades g ON g.code = 'SP95-AGA'
+         JOIN tanks t ON t.station_id = s.id AND t.code = 'TK-AGA-S95'
 WHERE s.code = 'ST-AGA-01' AND p.code = 'P-AGA-01'
     ON CONFLICT (pump_id, code) DO NOTHING;
 
 INSERT INTO nozzles
 (code, serial_number, flow_rate, total_dispensed_volume,
- last_maintenance_date, nozzle_status, pump_id, grade_id)
-SELECT 'NZ-01', 'SN-NZ-MRK-0001', 40, 0, DATE '2026-07-15', 'IDLE', p.id, g.id
+ last_maintenance_date, nozzle_status, pump_id, tank_id)
+SELECT 'NZ-01', 'SN-NZ-MRK-0001', 40, 0, DATE '2026-07-15', 'IDLE', p.id, t.id
 FROM pumps p
          JOIN stations s ON s.id = p.station_id
-         JOIN grades g ON g.code = 'GASOIL-MRK'
+         JOIN tanks t ON t.station_id = s.id AND t.code = 'TK-MRK-G01'
 WHERE s.code = 'ST-MRK-01' AND p.code = 'P-MRK-01'
     ON CONFLICT (pump_id, code) DO NOTHING;
 
 INSERT INTO nozzles
 (code, serial_number, flow_rate, total_dispensed_volume,
- last_maintenance_date, nozzle_status, pump_id, grade_id)
-SELECT 'NZ-02', 'SN-NZ-MRK-0002', 35, 0, DATE '2026-07-15', 'OUT_OF_SERVICE', p.id, g.id
+ last_maintenance_date, nozzle_status, pump_id, tank_id)
+SELECT 'NZ-02', 'SN-NZ-MRK-0002', 35, 0, DATE '2026-07-15', 'OUT_OF_SERVICE', p.id, t.id
 FROM pumps p
          JOIN stations s ON s.id = p.station_id
-         JOIN grades g ON g.code = 'SP95-MRK'
+         JOIN tanks t ON t.station_id = s.id AND t.code = 'TK-MRK-S95'
 WHERE s.code = 'ST-MRK-01' AND p.code = 'P-MRK-01'
     ON CONFLICT (pump_id, code) DO NOTHING;
 

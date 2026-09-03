@@ -25,8 +25,8 @@ public class GradeCreateDTO {
     @Positive(message = "Price per liter must be greater than zero")
     private Double pricePerLiter;
 
-    @NotNull(message = "Tank id is required")
-    @Positive(message = "Tank id must be greater than zero")
-    private Long tankId;
+    @NotNull(message = "Station id is required")
+    @Positive(message = "Station id must be greater than zero")
+    private Long stationId;
 
 }

@@ -15,7 +15,9 @@ public interface NozzleRepository extends JpaRepository<Nozzle, Long> {
     List<Nozzle> findAllByPumpIdOrderByCodeAsc(Long pumpId);
     boolean existsByCodeAndPumpIdAndIdNot(String code, Long pumpId, Long nozzleId);
     boolean existsBySerialNumberAndIdNot(String serialNumber, Long nozzleId);
-    boolean existsByGradeIdAndNozzleStatus(Long gradeId, NozzleStatus nozzleStatus);
-    boolean existsByGradeId(Long gradeId);
+    boolean existsByTankGradeIdAndNozzleStatus(Long gradeId, NozzleStatus nozzleStatus);
+    boolean existsByTankGradeId(Long gradeId);
+    boolean existsByTankId(Long tankId);
+    boolean existsByTankIdAndNozzleStatus(Long tankId, NozzleStatus nozzleStatus);
 
 }

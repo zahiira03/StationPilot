@@ -9,6 +9,7 @@ import org.mapstruct.Mapping;
 public interface StockMovementMapper {
 
     @Mapping(target = "shopItemId", source = "shopItem.id")
+    @Mapping(target = "tankId", source = "tank.id")
     @Mapping(target = "stationId", source = "station.id")
     @Mapping(target = "performedByUserId", source = "performedBy.id")
     StockMovementResponseDTO toResponseDTO(StockMovement movement);

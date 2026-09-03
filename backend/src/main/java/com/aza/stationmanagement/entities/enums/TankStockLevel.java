@@ -1,7 +1,9 @@
 package com.aza.stationmanagement.entities.enums;
 
-public enum TankStatus {
+public enum TankStockLevel {
     NORMAL,
     LOW,
-    CRITICAL
+    CRITICAL,
+    UNAVAILABLE,
+    EMPTY
 }

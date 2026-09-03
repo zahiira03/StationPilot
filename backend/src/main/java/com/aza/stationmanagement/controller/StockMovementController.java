@@ -32,4 +32,10 @@ public class StockMovementController {
     ) {
         return ResponseEntity.ok(stockMovementService.findAllByShopItem(shopItemId, pageable));
     }
+
+    @GetMapping("/tank/{tankId}")
+    public ResponseEntity<Page<StockMovementResponseDTO>> findAllByTank(
+            @PathVariable Long tankId, Pageable pageable) {
+        return ResponseEntity.ok(stockMovementService.findAllByTank(tankId, pageable));
+    }
 }

@@ -30,7 +30,9 @@ public class NozzleResponseDTO {
     private Long pumpId;
     private String pumpCode;
 
-    // Grade aplati
+    // Tank and its derived grade
+    private Long tankId;
+    private String tankCode;
     private Long gradeId;
     private String gradeName;
     private double gradePricePerLiter;

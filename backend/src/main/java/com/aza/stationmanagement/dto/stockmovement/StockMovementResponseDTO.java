@@ -11,13 +11,15 @@ import java.time.LocalDateTime;
 public class StockMovementResponseDTO {
     private Long id;
     private Long shopItemId;
+    private Long tankId;
     private Long stationId;
     private Long performedByUserId;
     private StockMovementType movementType;
-    private int quantity;
-    private int stockBefore;
-    private int stockAfter;
+    private double quantity;
+    private double stockBefore;
+    private double stockAfter;
     private String reference;
+    private String operationKey;
     private String reason;
     private LocalDateTime createdAt;
 }

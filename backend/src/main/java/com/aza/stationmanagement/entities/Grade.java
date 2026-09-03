@@ -39,17 +39,12 @@ public class Grade {
     )
     private double pricePerLiter;
 
-    @OneToOne(
-            mappedBy = "grade",
-            fetch = FetchType.LAZY
-    )
-    private Tank tank;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "station_id", nullable = false)
+    private Station station;
 
-    @OneToMany(
-            mappedBy = "grade",
-            fetch = FetchType.LAZY
-    )
-    private List<Nozzle> nozzles = new ArrayList<>();
+    @OneToMany(mappedBy = "grade", fetch = FetchType.LAZY)
+    private List<Tank> tanks = new ArrayList<>();
 
 
     @OneToMany(mappedBy = "grade",cascade = CascadeType.ALL, orphanRemoval = true)

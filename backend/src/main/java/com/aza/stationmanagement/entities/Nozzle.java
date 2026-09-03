@@ -50,8 +50,8 @@ public class Nozzle {
     @JoinColumn(name = "pump_id", nullable = false)
     private Pump pump;
 
-    // Association — Nozzle *..1 Grade
+    // A nozzle draws fuel from one physical tank. Its grade is derived from the tank.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "grade_id", nullable = false)
-    private Grade grade;
+    @JoinColumn(name = "tank_id", nullable = false)
+    private Tank tank;
 }

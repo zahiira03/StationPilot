@@ -19,9 +19,13 @@ public class StockMovement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "shop_item_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shop_item_id")
     private ShopItem shopItem;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tank_id")
+    private Tank tank;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "station_id", nullable = false)
@@ -36,16 +40,19 @@ public class StockMovement {
     private StockMovementType movementType;
 
     @Column(name = "quantity", nullable = false)
-    private int quantity;
+    private double quantity;
 
     @Column(name = "stock_before", nullable = false)
-    private int stockBefore;
+    private double stockBefore;
 
     @Column(name = "stock_after", nullable = false)
-    private int stockAfter;
+    private double stockAfter;
 
     @Column(name = "reference", length = 100)
     private String reference;
+
+    @Column(name = "operation_key", length = 100)
+    private String operationKey;
 
     @Column(name = "reason", length = 500)
     private String reason;

@@ -17,6 +17,8 @@ public class NozzleSummaryResponseDTO {
     private NozzleStatus nozzleStatus;
     private double flowRate;
 
+    private Long tankId;
+    private String tankCode;
     private Long gradeId;
     private String gradeName;
 }

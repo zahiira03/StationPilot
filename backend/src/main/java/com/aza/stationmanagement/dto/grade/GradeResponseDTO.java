@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,7 +21,9 @@ public class GradeResponseDTO {
 
     private double pricePerLiter;
 
-    private Long tankId;
+    private Long stationId;
 
-    private String tankCode;
+    private List<Long> tankIds;
+
+    private List<String> tankCodes;
 }

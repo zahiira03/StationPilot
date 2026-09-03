@@ -10,7 +10,7 @@ import java.util.Optional;
 @Repository
 public interface GradeRepository extends JpaRepository<Grade, Long> {
 
-    boolean existsByCodeAndTank_Station_Id(String code, Long stationId);
-    boolean existsByCodeAndTank_Station_IdAndIdNot(String code, Long stationId, Long gradeId);
-    List<Grade> findAllByTank_Station_IdOrderByCodeAsc(Long stationId);
+    boolean existsByCodeAndStationId(String code, Long stationId);
+    boolean existsByCodeAndStationIdAndIdNot(String code, Long stationId, Long gradeId);
+    List<Grade> findAllByStationIdOrderByCodeAsc(Long stationId);
 }
