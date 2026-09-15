@@ -10,6 +10,7 @@ import com.aza.stationmanagement.exception.*;
 import com.aza.stationmanagement.mapper.*;
 import com.aza.stationmanagement.repository.*;
 import com.aza.stationmanagement.security.CurrentUserService;
+import com.aza.stationmanagement.service.impl.AlertLifecycleService;
 import com.aza.stationmanagement.service.impl.TankServiceImpl;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +31,7 @@ class TankServiceImplTest {
     @Mock TankMapper tankMapper;
     @Mock StockMovementMapper movementMapper;
     @Mock CurrentUserService currentUserService;
+    @Mock AlertLifecycleService alertLifecycleService;
     @InjectMocks TankServiceImpl service;
 
     private Station station;

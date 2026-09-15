@@ -35,6 +35,7 @@ public class TankServiceImpl implements TankService {
     private final TankMapper tankMapper;
     private final StockMovementMapper movementMapper;
     private final CurrentUserService currentUserService;
+    private final AlertLifecycleService alertLifecycleService;
 
     @Override
     @Transactional
@@ -56,7 +57,9 @@ public class TankServiceImpl implements TankService {
         tank.setCurrentStock(0);
         tank.setStockLevel(TankStockLevel.EMPTY);
         tank.setOperationalStatus(TankOperationalStatus.ACTIVE);
-        return tankMapper.toResponseDTO(tankRepository.save(tank));
+        Tank saved = tankRepository.save(tank);
+        alertLifecycleService.synchronizeStockLevel(saved);
+        return tankMapper.toResponseDTO(saved);
     }
 
     @Override
@@ -96,7 +99,9 @@ public class TankServiceImpl implements TankService {
         tank.setCode(code);
         tank.setName(dto.getName().trim());
         recalculateLevel(tank);
-        return tankMapper.toResponseDTO(tankRepository.save(tank));
+        Tank saved = tankRepository.save(tank);
+        alertLifecycleService.synchronizeStockLevel(saved);
+        return tankMapper.toResponseDTO(saved);
     }
 
     @Override
@@ -183,6 +188,7 @@ public class TankServiceImpl implements TankService {
         tank.setCurrentStock(after);
         recalculateLevel(tank);
         tankRepository.save(tank);
+        alertLifecycleService.synchronizeStockLevel(tank);
         StockMovement m = new StockMovement();
         m.setTank(tank);
         m.setStation(tank.getStation());

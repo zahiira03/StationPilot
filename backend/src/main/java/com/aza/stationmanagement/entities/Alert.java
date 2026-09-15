@@ -31,25 +31,25 @@ public class Alert {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "code")
+    @Column(name = "code", nullable = false, unique = true, length = 50)
     private String code;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "alert_type")
+    @Column(name = "alert_type", nullable = false)
     private AlertType alertType;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "alert_severity")
+    @Column(name = "alert_severity", nullable = false)
     private AlertSeverity alertSeverity;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "alert_status")
+    @Column(name = "alert_status", nullable = false)
     private AlertStatus alertStatus;
 
-    @Column(name = "title")
+    @Column(name = "title", nullable = false, length = 150)
     private String title;
 
-    @Column(name = "message")
+    @Column(name = "message", nullable = false, length = 500)
     private String message;
 
     @Column(name = "observed_value")
@@ -65,11 +65,42 @@ public class Alert {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
+    @Column(name = "last_detected_at", nullable = false)
+    private LocalDateTime lastDetectedAt;
+
+    @Column(name = "acknowledged_at")
+    private LocalDateTime acknowledgedAt;
+
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
+    @Column(name = "resolution_comment", length = 500)
+    private String resolutionComment;
+
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "acknowledged_by_id")
+    private AppUser acknowledgedBy;
+
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "resolved_by_id")
+    private AppUser resolvedBy;
+
+    @Column(name = "investigation_note", length = 1000)
+    private String investigationNote;
+
+    @Column(name = "investigated_at")
+    private LocalDateTime investigatedAt;
+
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "investigated_by_id")
+    private AppUser investigatedBy;
+
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "source_measure_id")
+    private TankMeasure sourceMeasure;
+
     // relation "declenche"
-    @ManyToOne
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY, optional = false)
     @JoinColumn(name = "tank_id", nullable = false)
     private Tank tank;
 }
