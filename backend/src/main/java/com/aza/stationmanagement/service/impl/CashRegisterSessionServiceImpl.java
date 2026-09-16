@@ -15,7 +15,6 @@ import com.aza.stationmanagement.mapper.CashRegisterSessionMapper;
 import com.aza.stationmanagement.repository.AppUserRepository;
 import com.aza.stationmanagement.repository.CashRegisterSessionRepository;
 import com.aza.stationmanagement.repository.SalePaymentRepository;
-import com.aza.stationmanagement.repository.SaleRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.security.CurrentUserService;
 import com.aza.stationmanagement.service.interfaces.CashRegisterSessionService;
@@ -40,7 +39,6 @@ public class CashRegisterSessionServiceImpl implements CashRegisterSessionServic
     private final AppUserRepository appUserRepository;
     private final StationRepository stationRepository;
     private final SalePaymentRepository paymentRepository;
-    private final SaleRepository saleRepository;
     private final CashRegisterSessionMapper sessionMapper;
     private final CurrentUserService currentUserService;
 
@@ -77,7 +75,8 @@ public class CashRegisterSessionServiceImpl implements CashRegisterSessionServic
 
         BigDecimal cashReceived = paymentRepository.sumAmountBySessionMethodAndStatus(
                 sessionId, PaymentMethod.CASH, PaymentStatus.COMPLETED);
-        BigDecimal changeGiven = saleRepository.sumChangeAmountForPaidSales(sessionId);
+        BigDecimal changeGiven = paymentRepository.sumChangeGivenBySessionAndStatus(
+                sessionId, PaymentStatus.COMPLETED);
         BigDecimal expected = session.getOpeningBalance().add(cashReceived).subtract(changeGiven);
         BigDecimal actual = money(requestDTO.getActualClosingBalance());
 

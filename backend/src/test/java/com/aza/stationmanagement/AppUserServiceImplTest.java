@@ -15,6 +15,7 @@ import com.aza.stationmanagement.mapper.AppUserMapper;
 import com.aza.stationmanagement.repository.AppUserRepository;
 import com.aza.stationmanagement.repository.AppUserAuditRepository;
 import com.aza.stationmanagement.repository.SaleRepository;
+import com.aza.stationmanagement.repository.SalePaymentRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.repository.TransactionRepository;
 import com.aza.stationmanagement.service.impl.AppUserServiceImpl;
@@ -44,6 +45,7 @@ class AppUserServiceImplTest {
     @Mock StationRepository stationRepository;
     @Mock TransactionRepository transactionRepository;
     @Mock SaleRepository saleRepository;
+    @Mock SalePaymentRepository salePaymentRepository;
     @Mock AppUserAuditRepository auditRepository;
     @Mock AppUserMapper appUserMapper;
     @Mock PasswordEncoder passwordEncoder;

@@ -19,6 +19,7 @@ import com.aza.stationmanagement.mapper.AppUserMapper;
 import com.aza.stationmanagement.repository.AppUserRepository;
 import com.aza.stationmanagement.repository.AppUserAuditRepository;
 import com.aza.stationmanagement.repository.SaleRepository;
+import com.aza.stationmanagement.repository.SalePaymentRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.repository.TransactionRepository;
 import com.aza.stationmanagement.service.interfaces.AppUserService;
@@ -43,6 +44,7 @@ public class AppUserServiceImpl implements AppUserService {
     private final StationRepository stationRepository;
     private final TransactionRepository transactionRepository;
     private final SaleRepository saleRepository;
+    private final SalePaymentRepository salePaymentRepository;
     private final AppUserAuditRepository auditRepository;
     private final AppUserMapper appUserMapper;
     private final PasswordEncoder passwordEncoder;
@@ -226,11 +228,11 @@ public class AppUserServiceImpl implements AppUserService {
         if (transactionRepository.existsByOperatorId(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because it is used as a transaction operator");
         }
-        if (transactionRepository.existsByCashierId(appUserId)) {
-            throw new BusinessRuleException("User cannot be deleted because it is used as a transaction cashier");
-        }
         if (saleRepository.existsByCashierId(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because it is used as a sale cashier");
+        }
+        if (salePaymentRepository.existsByCashierId(appUserId)) {
+            throw new BusinessRuleException("User cannot be deleted because it is used as a payment cashier");
         }
         if (stationRepository.existsByCreatedById(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because they created one or more stations");

@@ -17,4 +17,10 @@ public class SalePaymentResponseDTO {
     private BigDecimal amount;
     private String externalReference;
     private LocalDateTime paidAt;
+    private BigDecimal cashReceived;
+    private BigDecimal changeGiven;
+    private String failureReason;
+    private String operationKey;
+    private Long cashierId;
+    private Long cashRegisterSessionId;
 }

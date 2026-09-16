@@ -1,0 +1,11 @@
+package com.aza.stationmanagement.dto.fueltransaction;
+import com.aza.stationmanagement.entities.enums.*;
+import lombok.*;
+import java.time.LocalDateTime;
+@Getter @Setter public class FuelTransactionResponseDTO {
+ private Long id,nozzleId,pumpId,tankId,gradeId,operatorId,saleId;
+ private String nozzleCode,pumpCode,tankCode,gradeName,operationKey,cancellationReason;
+ private TransactionType transactionType; private TransactionStatus transactionStatus;
+ private Double requestedVolume,requestedAmount,authorizedVolume,actualVolume,unitPrice,amount;
+ private boolean reducedToAvailable; private LocalDateTime createdAt,startedAt,dispensedAt,cancelledAt;
+}

@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 @Repository
 public interface SaleRepository extends JpaRepository<Sale, Long> {
@@ -18,6 +20,7 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
     boolean existsByReference(String reference);
 
     Optional<Sale> findByIdAndStationId(Long saleId, Long stationId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE) Optional<Sale> findWithLockById(Long id);
 
     Page<Sale> findAllByStationIdOrderByCreatedAtDesc(Long stationId, Pageable pageable);
 

@@ -60,6 +60,7 @@ public class SaleServiceImpl implements SaleService {
         sale.setCashier(cashier);
         sale.setCashRegisterSession(session);
         sale.setStatus(SaleStatus.PENDING);
+        sale.setSaleType(SaleType.SHOP);
         sale.setCreatedAt(LocalDateTime.now());
 
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -129,6 +130,13 @@ public class SaleServiceImpl implements SaleService {
             payment.setAmount(money(paymentRequest.getAmount()));
             payment.setExternalReference(trim(paymentRequest.getExternalReference()));
             payment.setPaidAt(now);
+            payment.setCashier(cashier);
+            payment.setCashRegisterSession(sale.getCashRegisterSession());
+            payment.setOperationKey("SHOP-PAYMENT-" + UUID.randomUUID());
+            payment.setCashReceived(paymentRequest.getPaymentMethod() == PaymentMethod.CASH ? money(paymentRequest.getAmount()) : null);
+            payment.setChangeGiven(paymentRequest.getPaymentMethod() == PaymentMethod.CASH
+                    ? paymentSummary.change()
+                    : BigDecimal.ZERO.setScale(2));
             payments.add(payment);
         }
         sale.getPayments().addAll(payments);
