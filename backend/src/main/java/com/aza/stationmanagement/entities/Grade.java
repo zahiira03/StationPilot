@@ -46,7 +46,4 @@ public class Grade {
     @OneToMany(mappedBy = "grade", fetch = FetchType.LAZY)
     private List<Tank> tanks = new ArrayList<>();
 
-
-    @OneToMany(mappedBy = "grade",cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<DeliveryReceipt> deliveryReceipts;
 }

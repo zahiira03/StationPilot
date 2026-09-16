@@ -32,6 +32,7 @@ class TankServiceImplTest {
     @Mock StockMovementMapper movementMapper;
     @Mock CurrentUserService currentUserService;
     @Mock AlertLifecycleService alertLifecycleService;
+    @Mock ReceptionDetailRepository receptionDetailRepository;
     @InjectMocks TankServiceImpl service;
 
     private Station station;

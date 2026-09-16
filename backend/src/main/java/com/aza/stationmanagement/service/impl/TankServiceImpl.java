@@ -36,6 +36,7 @@ public class TankServiceImpl implements TankService {
     private final StockMovementMapper movementMapper;
     private final CurrentUserService currentUserService;
     private final AlertLifecycleService alertLifecycleService;
+    private final ReceptionDetailRepository receptionDetailRepository;
 
     @Override
     @Transactional
@@ -79,6 +80,7 @@ public class TankServiceImpl implements TankService {
     @Transactional
     public TankResponseDTO update(Long id, TankUpdateDTO dto) {
         Tank tank = requireAccessible(id);
+        requireNoActiveReception(id);
         if (!tank.getStation().getId().equals(dto.getStationId()))
             throw new BusinessRuleException("A tank cannot be moved to another station");
         validateThresholds(dto.getCapacity(), dto.getUsableCapacity(), dto.getMinimumOperationalStock(), dto.getCriticalLevel(), dto.getMinimumAlertLevel());
@@ -108,6 +110,7 @@ public class TankServiceImpl implements TankService {
     @Transactional
     public TankResponseDTO changeStatus(Long id, TankOperationalStatus status) {
         Tank tank = requireAccessible(id);
+        requireNoActiveReception(id);
         if (tank.getOperationalStatus() == status)
             throw new BusinessRuleException("Tank already has status: " + status);
         tank.setOperationalStatus(status);
@@ -121,6 +124,7 @@ public class TankServiceImpl implements TankService {
             throw new BusinessRuleException("This movement type cannot be recorded manually");
         requireRoleFor(dto.getMovementType());
         Tank tank = requireLockedAccessible(id);
+        requireNoActiveReception(id);
         String operationKey = dto.getOperationKey().trim();
         List<StockMovement> existing = movementRepository.findAllByOperationKeyOrderByIdAsc(operationKey);
         if (!existing.isEmpty()) {
@@ -148,6 +152,8 @@ public class TankServiceImpl implements TankService {
         Tank secondTank = requireLockedAccessible(second);
         Tank source = firstTank.getId().equals(dto.getSourceTankId()) ? firstTank : secondTank;
         Tank destination = source == firstTank ? secondTank : firstTank;
+        requireNoActiveReception(source.getId());
+        requireNoActiveReception(destination.getId());
         String operationKey = dto.getOperationKey().trim();
         List<StockMovement> existing = movementRepository.findAllByOperationKeyOrderByIdAsc(operationKey);
         if (!existing.isEmpty())
@@ -252,5 +258,11 @@ public class TankServiceImpl implements TankService {
 
     private AppUser currentUser() {
         return appUserRepository.findById(currentUserService.userId()).orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
+    }
+
+    private void requireNoActiveReception(Long tankId) {
+        if (receptionDetailRepository.existsByTankIdAndDeliveryReceiptDeliveryStatusIn(
+                tankId, EnumSet.of(DeliveryStatus.IN_RECEPTION, DeliveryStatus.PENDING_VALIDATION)))
+            throw new BusinessRuleException("Tank is locked by an active fuel reception");
     }
 }

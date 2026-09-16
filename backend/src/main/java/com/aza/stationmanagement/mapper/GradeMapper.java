@@ -15,7 +15,6 @@ public interface GradeMapper {
     @Mapping(target = "code", ignore = true)
     @Mapping(target = "tanks", ignore = true)
     @Mapping(target = "station", ignore = true)
-    @Mapping(target = "deliveryReceipts", ignore = true)
     Grade toEntity(GradeCreateDTO requestDTO);
 
     @Mapping(target = "tankIds", expression = "java(grade.getTanks().stream().map(com.aza.stationmanagement.entities.Tank::getId).toList())")
@@ -27,7 +26,6 @@ public interface GradeMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "tanks", ignore = true)
     @Mapping(target = "station", ignore = true)
-    @Mapping(target = "deliveryReceipts", ignore = true)
     @Mapping(target = "code", ignore = true)
     @Mapping(target = "name", ignore = true)
     void updateEntity(
