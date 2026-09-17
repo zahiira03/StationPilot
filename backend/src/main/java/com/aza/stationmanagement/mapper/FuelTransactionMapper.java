@@ -9,5 +9,6 @@ public interface FuelTransactionMapper {
  @Mapping(target="tankId",source="nozzle.tank.id") @Mapping(target="tankCode",source="nozzle.tank.code")
  @Mapping(target="gradeId",source="nozzle.tank.grade.id") @Mapping(target="gradeName",source="nozzle.tank.grade.name")
  @Mapping(target="operatorId",source="operator.id") @Mapping(target="saleId",source="sale.id")
+ @Mapping(target="saleStatus",source="sale.status") @Mapping(target="amountPaid",source="sale.amountPaid")
  FuelTransactionResponseDTO toResponseDTO(Transaction transaction);
 }

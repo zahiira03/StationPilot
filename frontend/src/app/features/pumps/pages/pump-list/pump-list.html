@@ -1,0 +1,120 @@
+<main class="pump-page">
+  <header class="page-header">
+    <div>
+      <p class="page-header__eyebrow">Configuration des équipements</p>
+      <h1>Pompes</h1>
+      <p>Pompes regroupées par îlot pour la station sélectionnée.</p>
+    </div>
+
+    <div class="page-header__actions">
+      @if (stations.length > 0) {
+        <label class="station-picker">
+          <span>Station</span>
+          <select [value]="stationId ?? ''" (change)="onStationChange($event)">
+            @for (station of stations; track station.id) {
+              <option [value]="station.id">{{ station.name }} — {{ station.code }}</option>
+            }
+          </select>
+        </label>
+      }
+      <span class="pump-count">{{ pumpCount }} pompe(s)</span>
+      @if (stationId !== null) {
+        <a
+          class="create-button"
+          [routerLink]="['/stations', stationId, 'pumps', 'new']"
+        >
+          Créer une pompe
+        </a>
+      }
+      @if (stations.length === 0) {
+        <a class="back-button" routerLink="/stations">Retour aux stations</a>
+      }
+    </div>
+  </header>
+
+  @if (errorMessage) {
+    <p class="page-error" role="alert">{{ errorMessage }}</p>
+  }
+
+  @if (isLoading) {
+    <p class="state-message">Chargement des pompes...</p>
+  } @else if (islands.length === 0) {
+    <p class="state-message">Cette station ne possède aucune pompe.</p>
+  } @else {
+    <div class="island-grid">
+      @for (island of islands; track island.islandCode) {
+        <section class="island-card">
+          <header class="island-card__header">
+            <div>
+              <span>Îlot</span>
+              <h2>{{ island.islandCode }}</h2>
+            </div>
+            <strong>{{ island.pumps.length }}</strong>
+          </header>
+
+          <div class="pump-list">
+            @for (pump of island.pumps; track pump.id) {
+              <article class="pump-row">
+                <div class="pump-row__identity">
+                  <span class="pump-code">{{ pump.code }}</span>
+                  <div>
+                    <strong>{{ pump.name || 'Pompe sans nom' }}</strong>
+                    <small>Identifiant #{{ pump.id }}</small>
+                  </div>
+                </div>
+
+                <div class="pump-row__actions">
+                  @if (stationId !== null) {
+                    <a
+                      class="nozzles-button"
+                      [routerLink]="[
+                        '/stations', stationId,
+                        'pumps', pump.id,
+                        'nozzles'
+                      ]"
+                    >
+                      Pistolets
+                    </a>
+
+                    <a
+                      class="edit-button"
+                      [routerLink]="[
+                        '/stations', stationId,
+                        'pumps', pump.id,
+                        'edit'
+                      ]"
+                    >
+                      Modifier
+                    </a>
+                  }
+
+                  <select
+                    [value]="pump.pumpStatus"
+                    [disabled]="processingPumpId === pump.id"
+                    aria-label="Statut de la pompe"
+                    (change)="changeStatus(pump, $event)"
+                  >
+                    @for (status of statuses; track status) {
+                      <option [value]="status">
+                        {{ statusLabel(status) }}
+                      </option>
+                    }
+                  </select>
+
+                  <button
+                    class="delete-button"
+                    type="button"
+                    [disabled]="processingPumpId === pump.id"
+                    (click)="deletePump(pump)"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</main>

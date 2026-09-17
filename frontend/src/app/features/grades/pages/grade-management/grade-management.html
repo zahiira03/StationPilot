@@ -1,0 +1,44 @@
+<main class="management-page">
+  <header class="page-header">
+    <div>
+      <p>Configuration</p>
+      <h1>Carburants</h1>
+      <span>Gérez les grades, leurs prix et leur affectation aux cuves.</span>
+    </div>
+    <label class="station-picker">
+      <span>Station</span>
+      <select [value]="stationId ?? ''" (change)="onStationChange($event)">
+        @for (station of stations; track station.id) {
+          <option [value]="station.id">{{ station.name }} — {{ station.code }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (errorMessage) { <p class="alert" role="alert">{{ errorMessage }}</p> }
+
+  <section class="panel form-panel">
+    <h2>{{ editingId === null ? 'Ajouter un carburant' : 'Modifier le carburant' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label><span>Code *</span><input formControlName="code" placeholder="SP95"></label>
+      <label><span>Nom *</span><input formControlName="name" placeholder="Sans plomb 95"></label>
+      <label><span>Prix par litre *</span><input type="number" min="0.01" step="0.001" formControlName="pricePerLiter"></label>
+      <label><span>Identifiant de la cuve *</span><input type="number" min="1" formControlName="tankId"></label>
+      <div class="form-actions">
+        <button class="primary" type="submit" [disabled]="isSaving || stationId === null">{{ isSaving ? 'Enregistrement…' : 'Enregistrer' }}</button>
+        @if (editingId !== null) { <button class="secondary" type="button" (click)="cancelEdit()">Annuler</button> }
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Carburants configurés</h2><span>{{ grades.length }} élément(s)</span></div>
+    @if (isLoading) { <p class="empty">Chargement…</p> }
+    @else if (grades.length === 0) { <p class="empty">Aucun carburant configuré pour cette station.</p> }
+    @else {
+      <div class="table-wrap"><table><thead><tr><th>Code</th><th>Carburant</th><th>Prix / litre</th><th>Cuve</th><th>Actions</th></tr></thead>
+        <tbody>@for (grade of grades; track grade.id) {<tr><td><strong>{{ grade.code }}</strong></td><td>{{ grade.name }}</td><td>{{ grade.pricePerLiter }} €</td><td>{{ grade.tankCode }} (#{{ grade.tankId }})</td><td class="actions"><button class="secondary" type="button" (click)="edit(grade)">Modifier</button><button class="danger" type="button" (click)="remove(grade)">Supprimer</button></td></tr>}</tbody>
+      </table></div>
+    }
+  </section>
+</main>

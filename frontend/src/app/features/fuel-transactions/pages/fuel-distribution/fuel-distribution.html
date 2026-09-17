@@ -1,0 +1,140 @@
+<main class="distribution-page">
+  <header class="page-header">
+    <div><p>Opérations</p><h1>Distribution carburant</h1><span>Station {{ stationId }}</span></div>
+    <button class="secondary-button" type="button" [disabled]="isLoading" (click)="loadData()">
+      <svg lucideRefreshCw size="17"></svg><span>Actualiser</span>
+    </button>
+  </header>
+
+  @if (errorMessage) {
+    <div class="notice notice--error" role="alert"><svg lucideAlertTriangle size="19"></svg><span>{{ errorMessage }}</span></div>
+  }
+
+  <section class="workspace-grid">
+    <div class="equipment-panel">
+      <div class="section-heading">
+        <div><h2>Pompes et pistolets</h2><p>{{ availableNozzleCount }} pistolet(s) disponible(s)</p></div>
+      </div>
+
+      @if (isLoading) {
+        <p class="empty-state">Chargement des équipements…</p>
+      } @else if (pumps.length === 0) {
+        <p class="empty-state">Aucune pompe disponible pour cette station.</p>
+      } @else {
+        <div class="pump-list">
+          @for (pump of pumps; track pump.id) {
+            <article class="pump-row">
+              <header>
+                <span class="pump-icon"><svg lucideFuel size="19"></svg></span>
+                <div><strong>Pompe {{ pump.code }}</strong><small>Îlot {{ pump.islandCode }}</small></div>
+                <span class="status-dot" [class.status-dot--off]="pump.pumpStatus !== 'ACTIVE'">{{ pump.pumpStatus === 'ACTIVE' ? 'Active' : 'Indisponible' }}</span>
+              </header>
+              <div class="nozzle-grid">
+                @for (nozzle of pump.nozzles; track nozzle.id) {
+                  <button type="button" class="nozzle-button"
+                    [class.nozzle-button--selected]="selectedNozzle?.id === nozzle.id"
+                    [disabled]="nozzle.nozzleStatus !== 'IDLE' || pump.pumpStatus !== 'ACTIVE' || !!activeTransaction"
+                    (click)="selectNozzle(nozzle)">
+                    <span><svg lucideDroplets size="17"></svg>{{ nozzle.code }}</span>
+                    <strong>{{ nozzle.gradeName }}</strong>
+                    <small>{{ nozzle.gradePricePerLiter | number:'1.2-2' }} DH/L · Cuve {{ nozzle.tankCode }}</small>
+                    <i>{{ nozzle.nozzleStatus === 'IDLE' ? 'Disponible' : nozzle.nozzleStatus === 'FUELLING' ? 'En cours' : 'Hors service' }}</i>
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+
+    <aside class="action-panel">
+      @if (activeTransaction; as transaction) {
+        <div class="transaction-heading">
+          <span class="step-badge">{{ transaction.transactionStatus === 'CREATED' ? '1' : '2' }}</span>
+          <div><p>Transaction #{{ transaction.id }}</p><h2>{{ statusLabel(transaction.transactionStatus) }}</h2></div>
+        </div>
+
+        <dl class="transaction-summary">
+          <div><dt>Pompe / pistolet</dt><dd>{{ transaction.pumpCode }} · {{ transaction.nozzleCode }}</dd></div>
+          <div><dt>Carburant</dt><dd>{{ transaction.gradeName }}</dd></div>
+          <div><dt>Prix figé</dt><dd>{{ transaction.unitPrice | number:'1.2-2' }} DH/L</dd></div>
+          <div><dt>Volume autorisé</dt><dd>{{ transaction.authorizedVolume | number:'1.2-3' }} L</dd></div>
+        </dl>
+
+        @if (transaction.reducedToAvailable) {
+          <div class="notice notice--warning"><svg lucideAlertTriangle size="18"></svg><span>La demande a été limitée au stock vendable.</span></div>
+        }
+
+        @if (transaction.transactionStatus === 'CREATED') {
+          <div class="action-stack">
+            <button class="primary-button" type="button" [disabled]="isSubmitting" (click)="startDistribution()">
+              <svg lucidePlay size="18"></svg><span>Démarrer la distribution</span>
+            </button>
+            <button class="danger-link" type="button" [disabled]="isSubmitting" (click)="cancelCreated()">
+              <svg lucideBan size="17"></svg><span>Annuler la demande</span>
+            </button>
+          </div>
+        } @else if (transaction.transactionStatus === 'DISPENSING') {
+          <form class="completion-form" [formGroup]="completionForm" (ngSubmit)="completeDistribution()">
+            <div class="field">
+              <label for="actualVolume">Volume réellement distribué (L)</label>
+              <input id="actualVolume" type="number" min="0.001" step="0.001" [max]="transaction.authorizedVolume" formControlName="actualVolume" />
+              <small>Maximum autorisé : {{ transaction.authorizedVolume | number:'1.2-3' }} L</small>
+            </div>
+            <div class="field">
+              <label for="incidentReason">Observation <span>(facultatif)</span></label>
+              <textarea id="incidentReason" rows="3" maxlength="500" formControlName="incidentReason"></textarea>
+            </div>
+            <button class="primary-button" type="submit" [disabled]="isSubmitting">
+              <svg lucideCheck size="18"></svg><span>Confirmer la distribution</span>
+            </button>
+          </form>
+        }
+      } @else if (selectedNozzle; as nozzle) {
+        <div class="transaction-heading"><span class="step-badge">1</span><div><p>{{ nozzle.pumpCode }} · {{ nozzle.code }}</p><h2>Nouvelle demande</h2></div></div>
+        <div class="selected-grade"><svg lucideDroplets size="19"></svg><div><strong>{{ nozzle.gradeName }}</strong><span>{{ nozzle.gradePricePerLiter | number:'1.2-2' }} DH par litre</span></div></div>
+
+        <form class="request-form" [formGroup]="requestForm" (ngSubmit)="createTransaction()">
+          <div class="segmented-control" aria-label="Type de demande">
+            <button type="button" [class.active]="requestForm.controls.transactionType.value === 'AMOUNT'" (click)="changeRequestType('AMOUNT')">Montant</button>
+            <button type="button" [class.active]="requestForm.controls.transactionType.value === 'VOLUME'" (click)="changeRequestType('VOLUME')">Volume</button>
+          </div>
+          <div class="field">
+            <label for="requestedValue">{{ requestedValueLabel }}</label>
+            <input id="requestedValue" type="number" min="0.01" step="0.01" formControlName="requestedValue" />
+          </div>
+          @if (estimatedValue !== null) {
+            <p class="calculation">
+              {{ requestForm.controls.transactionType.value === 'AMOUNT' ? 'Volume estimé' : 'Montant estimé' }}
+              <strong>{{ estimatedValue | number:'1.2-3' }} {{ requestForm.controls.transactionType.value === 'AMOUNT' ? 'L' : 'DH' }}</strong>
+            </p>
+          }
+          @if (stockWarning) {
+            <div class="notice notice--warning" role="alert"><svg lucideAlertTriangle size="18"></svg><span>{{ stockWarning }}</span></div>
+            <button class="primary-button" type="button" [disabled]="isSubmitting" (click)="createTransaction(true)">Accepter le maximum disponible</button>
+          } @else {
+            <button class="primary-button" type="submit" [disabled]="isSubmitting">Créer la demande</button>
+          }
+        </form>
+      } @else {
+        <div class="selection-placeholder"><svg lucideFuel size="26"></svg><h2>Sélectionnez un pistolet</h2><p>Choisissez un équipement disponible pour préparer la demande du client.</p></div>
+      }
+    </aside>
+  </section>
+
+  <section class="history-panel">
+    <div class="section-heading"><div><h2>Dernières distributions</h2><p>Historique récent de la station</p></div></div>
+    <div class="history-table">
+      <div class="history-table__head"><span>Référence</span><span>Équipement</span><span>Carburant</span><span>Volume réel</span><span>Montant</span><span>État</span></div>
+      @for (transaction of history; track transaction.id) {
+        <div class="history-table__row">
+          <span>#{{ transaction.id }}</span><span>{{ transaction.pumpCode }} · {{ transaction.nozzleCode }}</span>
+          <span>{{ transaction.gradeName }}</span><span>{{ transaction.actualVolume === null ? '—' : (transaction.actualVolume | number:'1.2-3') + ' L' }}</span>
+          <span>{{ transaction.amount === null ? '—' : (transaction.amount | number:'1.2-2') + ' DH' }}</span>
+          <span><i [attr.data-status]="transaction.transactionStatus">{{ statusLabel(transaction.transactionStatus) }}</i></span>
+        </div>
+      } @empty { <p class="empty-state">Aucune distribution enregistrée.</p> }
+    </div>
+  </section>
+</main>

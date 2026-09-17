@@ -1,0 +1,57 @@
+<main class="products-page">
+  <header class="page-header">
+    <div><p>Boutique</p><h1>Produits et stocks</h1><span>Catalogue de la station {{ stationId }}</span></div>
+    <div class="header-actions"><button class="secondary-button" type="button" (click)="load()"><svg lucideRefreshCw size="17"></svg></button><button class="primary-button" type="button" (click)="openCreate()"><svg lucidePlus size="17"></svg>Nouveau produit</button></div>
+  </header>
+  @if (errorMessage && !panel) { <div class="notice" role="alert"><svg lucideAlertTriangle size="18"></svg>{{ errorMessage }}</div> }
+  <section class="catalog-panel">
+    <div class="toolbar"><label><svg lucideSearch size="17"></svg><input type="search" placeholder="Rechercher par nom ou code" [value]="search" (input)="search = $any($event.target).value" /></label><span>{{ filteredItems.length }} produit(s)</span></div>
+    <nav class="category-filters" aria-label="Filtrer les produits par catégorie">
+      <button type="button" [class.active]="selectedCategory === 'ALL'" (click)="selectedCategory = 'ALL'"><span>Tous les produits</span><b>{{ categoryCount('ALL') }}</b></button>
+      @for (category of categories; track category.value) {
+        <button type="button" [class.active]="selectedCategory === category.value" (click)="selectedCategory = category.value"><span>{{ category.label }}</span><b>{{ categoryCount(category.value) }}</b></button>
+      }
+    </nav>
+    <div class="product-table">
+      <div class="product-table__head"><span>Produit</span><span>Catégorie</span><span>Prix</span><span>Stock</span><span>Seuil</span><span>État</span><span></span></div>
+      @for (item of filteredItems; track item.id) {
+        <div class="product-table__row">
+          <span><strong>{{ item.name }}</strong><small>{{ item.code }}</small></span>
+          <span><em class="category-badge">{{ categoryLabel(item.category) }}</em></span>
+          <span>{{ item.sellingPrice | number:'1.2-2' }} DH</span>
+          <span [class.low-stock]="item.lowStock">{{ item.stock }}</span><span>{{ item.minimumStock }}</span>
+          <span><i [class.inactive]="!item.active">{{ item.active ? 'Actif' : 'Inactif' }}</i></span>
+          <span class="row-actions"><button type="button" title="Ajuster le stock" (click)="openStock(item)"><svg lucideSlidersHorizontal size="16"></svg></button><button type="button" title="Modifier" (click)="openEdit(item)"><svg lucidePencil size="16"></svg></button></span>
+        </div>
+      } @empty { <p class="empty-state">Aucun produit dans le catalogue.</p> }
+    </div>
+  </section>
+</main>
+
+@if (panel) {
+  <button class="drawer-backdrop" type="button" aria-label="Fermer" (click)="closePanel()"></button>
+  <aside class="drawer" aria-label="Configuration produit">
+    <header><div><p>{{ panel === 'ITEM' ? 'Catalogue' : 'Mouvement de stock' }}</p><h2>{{ panel === 'ITEM' ? (editingItem ? 'Modifier le produit' : 'Nouveau produit') : stockItem?.name }}</h2></div><button type="button" aria-label="Fermer" (click)="closePanel()"><svg lucideX size="19"></svg></button></header>
+    @if (errorMessage) { <div class="notice" role="alert"><svg lucideAlertTriangle size="18"></svg>{{ errorMessage }}</div> }
+    @if (panel === 'ITEM') {
+      <form [formGroup]="itemForm" (ngSubmit)="saveItem()">
+        <div class="field"><label for="code">Code</label><input id="code" type="text" maxlength="50" formControlName="code" /></div>
+        <div class="field"><label for="name">Nom du produit</label><input id="name" type="text" maxlength="150" formControlName="name" /></div>
+        <div class="field"><label for="category">Catégorie</label><select id="category" formControlName="category">@for (category of categories; track category.value) { <option [value]="category.value">{{ category.label }}</option> }</select></div>
+        <div class="field-grid"><div class="field"><label for="price">Prix de vente (DH)</label><input id="price" type="number" min="0.01" step="0.01" formControlName="sellingPrice" /></div><div class="field"><label for="minimumStock">Seuil minimum</label><input id="minimumStock" type="number" min="0" formControlName="minimumStock" /></div></div>
+        @if (!editingItem) { <div class="field"><label for="initialStock">Stock initial</label><input id="initialStock" type="number" min="0" formControlName="initialStock" /></div> }
+        @if (editingItem) { <label class="toggle-row"><input type="checkbox" formControlName="active" /><span>Produit disponible à la vente</span></label> }
+        <button class="primary-button" type="submit" [disabled]="isSubmitting"><svg lucidePackagePlus size="17"></svg>{{ editingItem ? 'Enregistrer' : 'Créer le produit' }}</button>
+      </form>
+    } @else {
+      <form [formGroup]="stockForm" (ngSubmit)="saveStock()">
+        <p class="stock-current">Stock actuel <strong>{{ stockItem?.stock }}</strong></p>
+        <div class="field"><label for="movementType">Type de mouvement</label><select id="movementType" formControlName="movementType"><option value="PURCHASE">Approvisionnement</option><option value="MANUAL_ADJUSTMENT">Ajustement manuel</option><option value="LOSS">Perte</option><option value="DAMAGE">Produit endommagé</option></select></div>
+        <div class="field"><label for="quantityChange">Quantité</label><input id="quantityChange" type="number" min="1" formControlName="quantityChange" /></div>
+        <div class="field"><label for="reference">Référence <span>(facultatif)</span></label><input id="reference" type="text" maxlength="100" formControlName="reference" /></div>
+        <div class="field"><label for="reason">Motif</label><textarea id="reason" rows="4" maxlength="500" formControlName="reason"></textarea></div>
+        <button class="primary-button" type="submit" [disabled]="isSubmitting">Enregistrer le mouvement</button>
+      </form>
+    }
+  </aside>
+}

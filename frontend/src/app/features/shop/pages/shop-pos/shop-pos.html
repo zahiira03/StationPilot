@@ -1,0 +1,99 @@
+<main class="pos-page">
+  <header class="pos-header">
+    <div><p>Caisse boutique</p><h1>Nouvelle vente</h1></div>
+    <div class="session-summary">
+      @if (session) {
+        <span class="session-status"><i></i>Caisse ouverte</span>
+        <span class="session-reference">{{ session.reference }} · {{ session.openedAt | date:'HH:mm' }}</span>
+      }
+      <button class="icon-button" type="button" title="Actualiser le catalogue" aria-label="Actualiser le catalogue" (click)="load()"><svg lucideRefreshCw size="18"></svg></button>
+    </div>
+  </header>
+  @if (errorMessage) { <p class="feedback feedback--error" role="alert">{{ errorMessage }}</p> }
+  @if (completedSale) { <p class="feedback feedback--success">Vente {{ completedSale.reference }} encaissée · Monnaie rendue : {{ completedSale.changeAmount | number:'1.2-2' }} DH</p> }
+
+  @if (!session) {
+    <section class="open-register">
+      <span class="open-register__icon"><svg lucideWallet size="25"></svg></span>
+      <div><h2>Ouvrir la caisse</h2><p>Renseignez le fond de caisse avant de commencer les ventes.</p></div>
+      <form [formGroup]="openingForm" (ngSubmit)="openSession()">
+        <label>Fond de caisse (DH)<input type="number" min="0" step=".01" placeholder="0,00" formControlName="openingBalance" /></label>
+        <button type="submit" [disabled]="isSubmitting">{{ isSubmitting ? 'Ouverture…' : 'Ouvrir la caisse' }}</button>
+      </form>
+    </section>
+  } @else {
+    <section class="pos-grid">
+      <div class="catalog">
+        <div class="catalog-toolbar">
+          <label class="search-field"><svg lucideSearch size="19"></svg><input type="search" placeholder="Rechercher un produit ou saisir un code" [value]="search" (input)="search=$any($event.target).value" /></label>
+          <span class="stock-count">{{ filteredItems.length }} produits disponibles</span>
+        </div>
+        <div class="catalog-filters">
+          <div class="category-list">
+            @for (category of categories; track category.value) {
+              <button type="button" [class.active]="selectedCategory === category.value" (click)="selectedCategory = category.value">{{ category.label }}</button>
+            }
+          </div>
+        </div>
+        <div class="product-grid">
+          @for (item of filteredItems; track item.id) {
+            <article class="product-card" [class.product-card--selected]="quantityInCart(item.id) > 0">
+              <div class="product-visual" aria-hidden="true"><span>{{ productInitials(item) }}</span><svg lucidePackageOpen size="30"></svg></div>
+              <span class="stock-badge" [class.stock-badge--low]="item.lowStock">{{ item.stock }} en stock</span>
+              <div class="product-content"><small>{{ item.code }}</small><h2>{{ item.name }}</h2><strong>{{ item.sellingPrice | number:'1.2-2' }} DH</strong></div>
+              @if (quantityInCart(item.id) === 0) {
+                <button class="add-button" type="button" (click)="add(item)"><svg lucidePlus size="17"></svg>Ajouter au ticket</button>
+              } @else {
+                <div class="card-stepper">
+                  <button type="button" aria-label="Diminuer la quantité" (click)="decrement(item.id)"><svg lucideMinus size="16"></svg></button>
+                  <strong>{{ quantityInCart(item.id) }}</strong>
+                  <button type="button" aria-label="Augmenter la quantité" [disabled]="quantityInCart(item.id) >= item.stock" (click)="add(item)"><svg lucidePlus size="16"></svg></button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <div class="empty-state"><svg lucidePackageOpen size="32"></svg><strong>Aucun produit trouvé</strong><span>Modifiez votre recherche pour afficher le catalogue.</span></div>
+          }
+        </div>
+      </div>
+
+      <aside class="cart-panel">
+        <header>
+          <div><span class="cart-icon"><svg lucideShoppingCart size="19"></svg></span><div><h2>Détails du ticket</h2><small>{{ itemCount }} article(s)</small></div></div>
+          @if (cart.size) { <button type="button" (click)="clearCart()">Vider</button> }
+        </header>
+        <div class="cart-lines">
+          @for (line of cartLines; track line.item.id) {
+            <article>
+              <span class="line-avatar">{{ productInitials(line.item) }}</span>
+              <div class="line-info"><strong>{{ line.item.name }}</strong><small>{{ line.item.sellingPrice | number:'1.2-2' }} DH / unité</small></div>
+              <button class="remove" type="button" title="Retirer du ticket" aria-label="Retirer du ticket" (click)="remove(line.item.id)"><svg lucideTrash2 size="16"></svg></button>
+              <div class="quantity"><button type="button" aria-label="Diminuer" (click)="decrement(line.item.id)"><svg lucideMinus size="14"></svg></button><span>{{ line.quantity }}</span><button type="button" aria-label="Augmenter" [disabled]="line.quantity >= line.item.stock" (click)="add(line.item)"><svg lucidePlus size="14"></svg></button></div>
+              <b>{{ line.quantity * line.item.sellingPrice | number:'1.2-2' }} DH</b>
+            </article>
+          } @empty {
+            <div class="empty-cart"><span><svg lucideShoppingCart size="28"></svg></span><strong>Votre ticket est vide</strong><p>Sélectionnez des produits dans le catalogue.</p></div>
+          }
+        </div>
+        <div class="checkout-area">
+          <div class="totals"><p><span>Sous-total</span><b>{{ total | number:'1.2-2' }} DH</b></p><p class="grand-total"><span>Total</span><strong>{{ total | number:'1.2-2' }} DH</strong></p></div>
+          <form [formGroup]="paymentForm" (ngSubmit)="checkout()">
+            <label class="payment-label">Mode de paiement</label>
+            <div class="methods">
+              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value==='CASH'" (click)="chooseMethod('CASH')"><svg lucideBanknote size="18"></svg>Espèces</button>
+              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value==='CARD'" (click)="chooseMethod('CARD')"><svg lucideCreditCard size="18"></svg>Carte</button>
+              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value==='MOBILE'" (click)="chooseMethod('MOBILE')"><svg lucideSmartphone size="18"></svg>Mobile</button>
+            </div>
+            @if (paymentForm.controls.paymentMethod.value === 'CASH') {
+              <label>Montant reçu (DH)<input type="number" min="0" step=".01" placeholder="0,00" formControlName="receivedAmount" /></label>
+              <p class="change"><span>Monnaie à rendre</span><strong>{{ changeGiven | number:'1.2-2' }} DH</strong></p>
+            } @else {
+              <label>Référence du paiement<input type="text" maxlength="100" placeholder="Saisir la référence" formControlName="externalReference" /></label>
+            }
+            <button class="checkout-button" type="submit" [disabled]="!cart.size || isSubmitting">{{ isSubmitting ? 'Traitement…' : 'Encaisser · ' + (total | number:'1.2-2') + ' DH' }}</button>
+          </form>
+        </div>
+      </aside>
+    </section>
+  }
+</main>

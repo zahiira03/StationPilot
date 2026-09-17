@@ -1,0 +1,49 @@
+<main class="dashboard">
+  <header class="page-header">
+    <div>
+      <p>{{ roleLabel }}</p>
+      <h1>Tableau de bord</h1>
+      <span>
+        @if (isAdmin) { Vue d’ensemble des opérations, des équipements et des équipes. }
+        @else { Poste rattaché à la station {{ user?.stationId }} }
+      </span>
+    </div>
+    <div class="session-badge"><svg lucideShieldCheck size="18"></svg><span>Session sécurisée</span></div>
+  </header>
+
+  @if (isAdmin) {
+    <section class="metrics" aria-label="Indicateurs des stations">
+      <article><div><span>Stations</span><strong>{{ stationCount }}</strong><small>Stations supervisées</small></div><i><svg lucideBuilding2 size="21"></svg></i></article>
+      <article><div><span>Cuves</span><strong>{{ totalTankCount }}</strong><small>Capacité de stockage</small></div><i><svg lucideWarehouse size="21"></svg></i></article>
+      <article><div><span>Pompes</span><strong>{{ totalPumpCount }}</strong><small>Équipements configurés</small></div><i><svg lucideFuel size="21"></svg></i></article>
+      <article><div><span>Employés</span><strong>{{ totalUserCount }}</strong><small>Comptes rattachés</small></div><i><svg lucideUsers size="21"></svg></i></article>
+    </section>
+
+    <section class="content-section">
+      <div class="section-heading"><div><h2>Stations supervisées</h2><p>Données issues du backend StationPilot.</p></div></div>
+      @if (isLoading) {
+        <p class="state-message">Chargement des stations…</p>
+      } @else if (errorMessage) {
+        <p class="state-message state-message--error">{{ errorMessage }}</p>
+      } @else if (stations.length === 0) {
+        <p class="state-message">Aucune station disponible.</p>
+      } @else {
+        <div class="station-table" role="table" aria-label="Stations supervisées">
+          <div class="station-table__head" role="row"><span>Station</span><span>Localisation</span><span>Cuves</span><span>Pompes</span><span>Équipe</span></div>
+          @for (station of stations; track station.id) {
+            <div class="station-table__row" role="row">
+              <span><strong>{{ station.name }}</strong><small>{{ station.code }}</small></span>
+              <span>{{ station.address.city }}, {{ station.address.country }}</span>
+              <span>{{ station.tankCount }}</span><span>{{ station.pumpCount }}</span><span>{{ station.userCount }}</span>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="role-workspace">
+      <svg lucideShieldCheck size="24"></svg>
+      <div><h2>Poste {{ roleLabel }}</h2><p>Station active : {{ user?.stationId }} · Session sécurisée.</p></div>
+    </section>
+  }
+</main>

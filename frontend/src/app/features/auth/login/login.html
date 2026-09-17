@@ -1,0 +1,75 @@
+<main class="login-page">
+  <section class="brand-panel" aria-label="Présentation de StationPilot">
+    <a class="brand" href="/login" aria-label="StationPilot">
+      <span class="brand__logo"><img src="/images/station-management-logo.png" alt="" /></span>
+      <span><strong>StationPilot</strong><small>Gestion opérationnelle</small></span>
+    </a>
+
+    <div class="brand-message">
+      <span class="brand-tag"><i></i> Plateforme sécurisée</span>
+      <h1>Pilotez votre station avec précision.</h1>
+      <p>Ventes, stocks, équipements et équipes réunis dans un même espace de travail.</p>
+      <div class="brand-points">
+        <span><svg lucideShieldCheck size="18"></svg>Accès adapté à votre rôle</span>
+        <span><svg lucideShieldCheck size="18"></svg>Données isolées par station</span>
+        <span><svg lucideShieldCheck size="18"></svg>Opérations entièrement traçables</span>
+      </div>
+    </div>
+
+    <footer>StationPilot · Environnement professionnel</footer>
+  </section>
+
+  <section class="login-panel">
+    <div class="mobile-brand">
+      <img src="/images/station-management-logo.png" alt="" />
+      <strong>StationPilot</strong>
+    </div>
+
+    <div class="login-form-container">
+      <header>
+        <span class="eyebrow">Bienvenue</span>
+        <h2>Connectez-vous</h2>
+        <p>Accédez à l’espace de travail de votre station.</p>
+      </header>
+
+      @if (passwordChanged) {
+        <p class="feedback feedback--success" role="status">Votre mot de passe a été modifié. Vous pouvez vous reconnecter.</p>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="submitLogin()">
+        <div class="field">
+          <label for="username">Nom d’utilisateur</label>
+          <div class="input-shell" [class.input-shell--invalid]="loginForm.controls.username.touched && loginForm.controls.username.invalid">
+            <svg lucideUser size="18"></svg>
+            <input id="username" name="username" type="text" formControlName="username" autocomplete="username" placeholder="Saisissez votre identifiant" />
+          </div>
+          @if (loginForm.controls.username.touched && loginForm.controls.username.hasError('required')) {
+            <p class="field-error">Le nom d’utilisateur est obligatoire.</p>
+          }
+        </div>
+
+        <div class="field">
+          <div class="label-row"><label for="password">Mot de passe</label><span>8 caractères minimum</span></div>
+          <div class="input-shell" [class.input-shell--invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid">
+            <svg lucideLock size="18"></svg>
+            <input id="password" name="password" type="password" formControlName="password" autocomplete="current-password" placeholder="Saisissez votre mot de passe" />
+          </div>
+          @if (loginForm.controls.password.touched && loginForm.controls.password.hasError('required')) {
+            <p class="field-error">Le mot de passe est obligatoire.</p>
+          } @else if (loginForm.controls.password.touched && loginForm.controls.password.hasError('minlength')) {
+            <p class="field-error">Le mot de passe doit contenir au moins 8 caractères.</p>
+          }
+        </div>
+
+        @if (errorMessage) { <p class="feedback feedback--error" role="alert">{{ errorMessage }}</p> }
+
+        <button type="submit" [disabled]="isLoading">
+          <span>{{ isLoading ? 'Connexion en cours…' : 'Se connecter' }}</span>
+          @if (!isLoading) { <svg lucideArrowRight size="18"></svg> }
+        </button>
+      </form>
+
+      <p class="support"><svg lucideShieldCheck size="16"></svg><span>Compte bloqué ou accès oublié ? Contactez l’administrateur de votre station.</span></p>
+    </div>
+  </section>
+</main>

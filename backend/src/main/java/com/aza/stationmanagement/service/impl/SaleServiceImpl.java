@@ -166,7 +166,7 @@ public class SaleServiceImpl implements SaleService {
     @Override
     public SaleResponseDTO findById(Long saleId) {
         Sale sale = findAccessibleSale(saleId);
-        if (!currentUserService.isAdmin()) {
+        if (!currentUserService.isAdmin() && sale.getSaleType() == SaleType.SHOP) {
             requireSaleOwner(sale, currentUser());
         }
         return saleMapper.toResponseDTO(sale);

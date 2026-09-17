@@ -1,0 +1,80 @@
+<main class="payment-page">
+  <header class="page-header">
+    <div><p>Caisse</p><h1>Encaissement carburant</h1><span>Station {{ stationId }}</span></div>
+    <button class="secondary-button" type="button" (click)="load()"><svg lucideRefreshCw size="17"></svg>Actualiser</button>
+  </header>
+
+  @if (errorMessage) { <div class="notice notice--error" role="alert"><svg lucideAlertTriangle size="18"></svg>{{ errorMessage }}</div> }
+  @if (successMessage) { <div class="notice notice--success" role="status"><svg lucideCheck size="18"></svg>{{ successMessage }}</div> }
+
+  @if (!session) {
+    <section class="open-register">
+      <div class="open-register__icon"><svg lucideWallet size="24"></svg></div>
+      <div><h2>Ouvrir la caisse</h2><p>Une session ouverte est obligatoire avant tout encaissement.</p></div>
+      <form [formGroup]="openingForm" (ngSubmit)="openSession()">
+        <label for="openingBalance">Fond de caisse (DH)</label>
+        <input id="openingBalance" type="number" min="0" step="0.01" formControlName="openingBalance" />
+        <button class="primary-button" type="submit" [disabled]="isSubmitting">Ouvrir la session</button>
+      </form>
+    </section>
+  } @else {
+    <section class="register-strip">
+      <span><i></i> Caisse ouverte</span><strong>{{ session.reference }}</strong><small>Fond : {{ session.openingBalance | number:'1.2-2' }} DH</small>
+    </section>
+
+    <section class="payment-grid">
+      <div class="queue-panel">
+        <header><div><h2>À encaisser</h2><p>{{ transactions.length }} distribution(s)</p></div></header>
+        @if (isLoading) {
+          <p class="empty-state">Chargement…</p>
+        } @else {
+          <div class="transaction-list">
+            @for (transaction of transactions; track transaction.id) {
+              <button type="button" [class.selected]="selected?.id === transaction.id" (click)="selectTransaction(transaction)">
+                <span class="fuel-icon"><svg lucideFuel size="19"></svg></span>
+                <span class="transaction-info"><strong>{{ transaction.pumpCode }} · {{ transaction.nozzleCode }}</strong><small>{{ transaction.gradeName }} · {{ transaction.actualVolume | number:'1.2-3' }} L</small></span>
+                <span class="transaction-total"><strong>{{ (transaction.amount! - (transaction.amountPaid ?? 0)) | number:'1.2-2' }} DH</strong><small>{{ transaction.saleStatus === 'PARTIALLY_PAID' ? 'Partiel' : 'À payer' }}</small></span>
+              </button>
+            } @empty { <p class="empty-state">Aucune distribution en attente de paiement.</p> }
+          </div>
+        }
+      </div>
+
+      <aside class="checkout-panel">
+        @if (selected; as transaction) {
+          <header><p>Transaction #{{ transaction.id }}</p><h2>{{ transaction.gradeName }}</h2><span>{{ transaction.pumpCode }} · {{ transaction.nozzleCode }}</span></header>
+          <dl>
+            <div><dt>Volume réel</dt><dd>{{ transaction.actualVolume | number:'1.2-3' }} L</dd></div>
+            <div><dt>Prix unitaire</dt><dd>{{ transaction.unitPrice | number:'1.2-2' }} DH/L</dd></div>
+            <div><dt>Total</dt><dd>{{ transaction.amount | number:'1.2-2' }} DH</dd></div>
+            <div><dt>Déjà payé</dt><dd>{{ transaction.amountPaid ?? 0 | number:'1.2-2' }} DH</dd></div>
+            <div class="remaining"><dt>Reste à payer</dt><dd>{{ remainingAmount | number:'1.2-2' }} DH</dd></div>
+          </dl>
+
+          <form [formGroup]="paymentForm" (ngSubmit)="submitPayment()">
+            <div class="payment-methods" aria-label="Moyen de paiement">
+              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value === 'CASH'" (click)="chooseMethod('CASH')"><svg lucideBanknote size="18"></svg>Espèces</button>
+              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value === 'CARD'" (click)="chooseMethod('CARD')"><svg lucideCreditCard size="18"></svg>Carte</button>
+              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value === 'MOBILE'" (click)="chooseMethod('MOBILE')"><svg lucideSmartphone size="18"></svg>Mobile</button>
+            </div>
+            <div class="field"><label for="paymentAmount">Montant appliqué (DH)</label><input id="paymentAmount" type="number" min="0.01" [max]="remainingAmount" step="0.01" formControlName="amount" /></div>
+            @if (paymentForm.controls.paymentMethod.value === 'CASH') {
+              <div class="field"><label for="cashReceived">Montant reçu (DH)</label><input id="cashReceived" type="number" min="0.01" step="0.01" formControlName="cashReceived" /></div>
+              <p class="change-line"><span>Monnaie à rendre</span><strong>{{ changeGiven | number:'1.2-2' }} DH</strong></p>
+            } @else {
+              <div class="field"><label for="externalReference">Référence du paiement</label><input id="externalReference" type="text" maxlength="100" formControlName="externalReference" /></div>
+            }
+            <button class="primary-button" type="submit" [disabled]="isSubmitting"><svg lucideCheck size="18"></svg>Valider le paiement</button>
+          </form>
+
+          <div class="incident-actions">
+            <button type="button" (click)="recordFailure()">Enregistrer un échec</button>
+            <button type="button" class="danger" (click)="reportUnpaid()">Signaler un impayé</button>
+          </div>
+        } @else {
+          <div class="selection-placeholder"><svg lucideCreditCard size="26"></svg><h2>Sélectionnez une distribution</h2><p>Le détail du règlement apparaîtra ici.</p></div>
+        }
+      </aside>
+    </section>
+  }
+</main>

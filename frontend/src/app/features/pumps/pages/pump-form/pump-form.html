@@ -1,0 +1,60 @@
+<main class="equipment-form-page">
+  <header class="page-header">
+    <div>
+      <p>Configuration des équipements</p>
+      <h1>{{ isEditMode ? 'Modifier la pompe' : 'Créer une pompe' }}</h1>
+      <span>Les contrôles métier seront validés par Spring Boot.</span>
+    </div>
+    <button type="button" (click)="goBack()">Retour</button>
+  </header>
+
+  <section class="form-card">
+    @if (isLoading) {
+      <p class="state-message">Chargement...</p>
+    } @else {
+      <form [formGroup]="pumpForm" (ngSubmit)="submit()">
+        <div class="form-grid">
+          <label>
+            <span>Code *</span>
+            <input formControlName="code" placeholder="P-AGA-01">
+            @if (pumpForm.controls.code.touched && pumpForm.controls.code.invalid) {
+              <small>Code obligatoire, 20 caractères maximum.</small>
+            }
+          </label>
+
+          <label>
+            <span>Nom</span>
+            <input formControlName="name" placeholder="Pompe principale">
+          </label>
+
+          <label>
+            <span>Numéro de série</span>
+            <input formControlName="serialNumber" placeholder="SNPA0001">
+            @if (pumpForm.controls.serialNumber.touched && pumpForm.controls.serialNumber.invalid) {
+              <small>Utilisez 8 à 16 lettres ou chiffres.</small>
+            }
+          </label>
+
+          <label>
+            <span>Code de l’îlot *</span>
+            <input formControlName="islandCode" placeholder="ILOT-A">
+            @if (pumpForm.controls.islandCode.touched && pumpForm.controls.islandCode.invalid) {
+              <small>L’îlot est obligatoire.</small>
+            }
+          </label>
+        </div>
+
+        @if (errorMessage) {
+          <p class="form-error" role="alert">{{ errorMessage }}</p>
+        }
+
+        <footer>
+          <button type="button" class="cancel" (click)="goBack()">Annuler</button>
+          <button type="submit" class="save" [disabled]="isSaving">
+            {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
+          </button>
+        </footer>
+      </form>
+    }
+  </section>
+</main>

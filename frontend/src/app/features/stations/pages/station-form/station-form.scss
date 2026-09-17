@@ -1,0 +1,246 @@
+:host {
+  display: block;
+}
+
+.station-form-page {
+  padding: 42px 36px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1000px;
+  margin: 0 auto 30px;
+
+  h1 {
+    margin: 6px 0 10px;
+    color: var(--color-primary);
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1;
+  }
+
+  p:last-child {
+    margin: 0;
+    color: var(--color-muted);
+  }
+}
+
+.page-header__eyebrow {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.back-button {
+  flex: 0 0 auto;
+  padding: 11px 17px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  color: var(--color-primary);
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+.form-card {
+  max-width: 1000px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.form-section {
+  padding: 28px;
+
+  + .form-section {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.form-section__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 24px;
+
+  > span {
+    display: grid;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 11px;
+    color: var(--color-accent);
+    background: rgb(255 122 69 / 12%);
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+
+  h2 {
+    margin: 0 0 5px;
+    color: var(--color-primary);
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.form-grid--address {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-field--wide {
+  grid-column: 1 / -1;
+}
+
+.form-field {
+  display: grid;
+  gap: 8px;
+
+  label {
+    color: var(--color-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    color: var(--color-text);
+    background: white;
+    outline: none;
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+
+    &:focus {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 4px rgb(255 122 69 / 12%);
+    }
+
+    &::placeholder {
+      color: #a0a7b4;
+    }
+  }
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: 0.72rem;
+}
+
+.form-error {
+  margin: 0 28px 24px;
+  padding: 13px 15px;
+  border: 1px solid rgb(229 57 53 / 22%);
+  border-radius: var(--radius-small);
+  color: var(--color-danger);
+  background: rgb(229 57 53 / 6%);
+  font-size: 0.8rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 28px;
+  border-top: 1px solid var(--color-border);
+  background: #fafbfc;
+}
+
+.cancel-button,
+.submit-button {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--radius-small);
+  font-weight: 800;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.cancel-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  background: white;
+}
+
+.submit-button {
+  border: 0;
+  color: white;
+  background: var(--color-accent);
+  box-shadow: var(--shadow-button);
+
+  &:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
+}
+
+.state-message {
+  margin: 0;
+  padding: 50px 24px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .station-form-page {
+    padding: 30px 18px;
+  }
+
+  .page-header {
+    flex-direction: column;
+  }
+
+  .form-grid,
+  .form-grid--address {
+    grid-template-columns: 1fr;
+  }
+
+  .form-field--wide {
+    grid-column: auto;
+  }
+
+  .form-section {
+    padding: 22px 18px;
+  }
+
+  .form-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+    padding: 18px;
+  }
+}
+
+/* Alignement avec le design system StationPilot. */
+.station-form-page { max-width: 1040px; margin: 0 auto; padding: 34px 30px 52px; }
+.page-header { max-width: none; margin-bottom: 26px; }
+.page-header h1 { margin: 0 0 7px; font-size: 1.55rem; font-weight: 600; line-height: 1.25; }
+.page-header__eyebrow { display: none; }
+.form-card { max-width: none; box-shadow: var(--shadow-card); }
+.form-section__header > span { border-radius: 8px; color: #157466; background: #e6f5f2; }
+.form-field input:focus { box-shadow: 0 0 0 4px rgb(15 157 138 / 10%); }
+.form-actions { background: #fafcfc; }
+@media (max-width: 700px) { .station-form-page { padding: 26px 18px 40px; } }

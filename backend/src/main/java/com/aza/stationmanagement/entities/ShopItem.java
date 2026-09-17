@@ -7,6 +7,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import com.aza.stationmanagement.entities.enums.ShopItemCategory;
 
 @Entity
 @Table(
@@ -30,6 +31,10 @@ public class ShopItem {
 
     @Column(name = "name", nullable = false, length = 150)
     private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", nullable = false, length = 30)
+    private ShopItemCategory category = ShopItemCategory.OTHER;
 
     @Column(name = "selling_price", nullable = false, precision = 19, scale = 2)
     private BigDecimal sellingPrice;

@@ -1,0 +1,23 @@
+<main class="management-page">
+  <header class="page-header"><div><p>Administration</p><h1>Utilisateurs</h1><span>Créez les comptes et gérez leurs accès par station.</span></div>
+    <label class="station-picker"><span>Station</span><select [value]="stationId ?? ''" (change)="onStationChange($event)">@for (station of stations; track station.id) {<option [value]="station.id">{{ station.name }} — {{ station.code }}</option>}</select></label>
+  </header>
+  @if (errorMessage) { <p class="alert" role="alert">{{ errorMessage }}</p> }
+  <section class="panel form-panel"><h2>Créer un utilisateur</h2>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label><span>Prénom *</span><input formControlName="firstName"></label><label><span>Nom *</span><input formControlName="lastName"></label>
+      <label><span>Nom d’utilisateur *</span><input formControlName="username" autocomplete="off"></label><label><span>Mot de passe temporaire *</span><input type="password" formControlName="password" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+      <label><span>Rôle *</span><select formControlName="role">@for (role of roles; track role) {<option [value]="role">{{ roleLabel(role) }}</option>}</select></label>
+      <label><span>E-mail</span><input type="email" formControlName="email"></label><label><span>Téléphone</span><input formControlName="phone" placeholder="+33123456789"></label>
+      <label><span>Rue</span><input formControlName="street"></label><label><span>Ville</span><input formControlName="city"></label><label><span>Pays</span><input formControlName="country"></label>
+      <div class="form-actions"><button class="primary" type="submit" [disabled]="isSaving || stationId === null">{{ isSaving ? 'Création…' : 'Créer l’utilisateur' }}</button></div>
+    </form>
+  </section>
+  <section class="panel"><div class="panel-title"><h2>Comptes de la station</h2><span>{{ users.length }} utilisateur(s)</span></div>
+    @if (isLoading) {<p class="empty">Chargement…</p>} @else if (users.length === 0) {<p class="empty">Aucun utilisateur affecté à cette station.</p>} @else {
+      <div class="table-wrap"><table><thead><tr><th>Utilisateur</th><th>Identifiant</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+        @for (user of users; track user.id) {<tr><td><strong>{{ user.firstName }} {{ user.lastName }}</strong><br><small>{{ user.code }}</small></td><td>{{ user.username }}</td><td>{{ roleLabel(user.role) }}</td><td><span class="status" [class.status--inactive]="user.userStatus !== 'ACTIVE'">{{ user.userStatus === 'ACTIVE' ? 'Actif' : 'Inactif' }}</span></td><td class="actions"><button class="secondary" type="button" (click)="toggleStatus(user)">{{ user.userStatus === 'ACTIVE' ? 'Désactiver' : 'Activer' }}</button><button class="danger" type="button" (click)="remove(user)">Supprimer</button></td></tr>}
+      </tbody></table></div>
+    }
+  </section>
+</main>

@@ -1,0 +1,126 @@
+<main class="station-page">
+  <header class="page-header">
+    <div>
+      <p class="page-header__eyebrow">Gestion du réseau</p>
+      <h1>Stations</h1>
+      <p>Consultez les stations créées avec votre compte administrateur.</p>
+    </div>
+
+    <div class="page-header__actions">
+      <span class="station-count">
+        {{ stations.length }} station(s)
+      </span>
+
+      <a
+        class="create-button"
+        routerLink="/stations/new"
+      >
+        Créer une station
+      </a>
+    </div>
+  </header>
+
+  <section class="station-panel" aria-labelledby="station-list-title">
+    <div class="station-panel__header">
+      <div>
+        <h2 id="station-list-title">Liste des stations</h2>
+        <p>Données synchronisées avec le backend.</p>
+      </div>
+
+      <button
+        class="refresh-button"
+        type="button"
+        [disabled]="isLoading"
+        (click)="loadStations()"
+      >
+        {{ isLoading ? 'Chargement...' : 'Actualiser' }}
+      </button>
+    </div>
+
+    @if (isLoading) {
+      <p class="state-message">Chargement des stations...</p>
+    } @else if (errorMessage) {
+      <div class="state-message state-message--error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button type="button" (click)="loadStations()">
+          Réessayer
+        </button>
+      </div>
+    } @else if (stations.length === 0) {
+      <p class="state-message">
+        Vous n’avez encore créé aucune station.
+      </p>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Station</th>
+              <th>Adresse</th>
+              <th>Cuves</th>
+              <th>Pompes</th>
+              <th>Utilisateurs</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (station of stations; track station.id) {
+              <tr>
+                <td>
+                  <span class="station-code">{{ station.code }}</span>
+                </td>
+                <td>
+                  <strong>{{ station.name }}</strong>
+                </td>
+                <td class="station-address">
+                  {{ station.address.street }},
+                  {{ station.address.city }},
+                  {{ station.address.country }}
+                </td>
+                <td>{{ station.tankCount }}</td>
+                <td>{{ station.pumpCount }}</td>
+                <td>{{ station.userCount }}</td>
+                <td>
+                  <div class="row-actions">
+                    <a
+                      class="pumps-button"
+                      [routerLink]="[
+                        '/stations',
+                        station.id,
+                        'pumps'
+                      ]"
+                    >
+                      Pompes
+                    </a>
+
+                    <a
+                      class="edit-button"
+                      [routerLink]="[
+                        '/stations',
+                        station.id,
+                        'edit'
+                      ]"
+                    >
+                      Modifier
+                    </a>
+
+                    <button
+                      class="delete-button"
+                      type="button"
+                      [disabled]="processingStationId === station.id"
+                      (click)="deleteStation(station)"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>
