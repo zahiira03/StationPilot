@@ -47,6 +47,13 @@ public class SaleController {
         return ResponseEntity.ok(saleService.findById(saleId));
     }
 
+    @GetMapping("/session/{sessionId}")
+    @PreAuthorize("hasRole('CASHIER')")
+    public ResponseEntity<Page<SaleResponseDTO>> findPaidBySession(
+            @PathVariable Long sessionId, Pageable pageable) {
+        return ResponseEntity.ok(saleService.findPaidBySession(sessionId, pageable));
+    }
+
     @GetMapping("/station/{stationId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<SaleResponseDTO>> findAllByStation(

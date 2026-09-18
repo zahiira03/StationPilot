@@ -6,10 +6,11 @@ import { finalize } from 'rxjs';
 import { TokenStorageService } from '../../../../core/auth/token-storage';
 import { Station } from '../../../stations/models/station.model';
 import { StationService } from '../../../stations/services/station.service';
+import { CashierHistory } from '../../components/cashier-history/cashier-history';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [LucideBuilding2, LucideFuel, LucideShieldCheck, LucideUsers, LucideWarehouse],
+  imports: [LucideBuilding2, LucideFuel, LucideShieldCheck, LucideUsers, LucideWarehouse, CashierHistory],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
@@ -23,6 +24,7 @@ export class Dashboard implements OnInit {
   errorMessage = '';
 
   get isAdmin(): boolean { return this.user?.roles.includes('ADMIN') ?? false; }
+  get isCashier(): boolean { return this.user?.roles.includes('CASHIER') ?? false; }
   get roleLabel(): string {
     return this.isAdmin ? 'Administrateur' : this.user?.roles.includes('OPERATOR') ? 'Opérateur' : 'Caissier';
   }

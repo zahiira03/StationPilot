@@ -16,7 +16,13 @@
       <div class="product-table__head"><span>Produit</span><span>Catégorie</span><span>Prix</span><span>Stock</span><span>Seuil</span><span>État</span><span></span></div>
       @for (item of filteredItems; track item.id) {
         <div class="product-table__row">
-          <span><strong>{{ item.name }}</strong><small>{{ item.code }}</small></span>
+          <span class="product-identity">
+            <span class="product-thumbnail">
+              @if (item.imageSecureUrl) { <img [src]="item.imageSecureUrl" [alt]="item.imageAltText || item.name" /> }
+              @else { <svg lucideImagePlus size="18"></svg> }
+            </span>
+            <span><strong>{{ item.name }}</strong><small>{{ item.code }}</small></span>
+          </span>
           <span><em class="category-badge">{{ categoryLabel(item.category) }}</em></span>
           <span>{{ item.sellingPrice | number:'1.2-2' }} DH</span>
           <span [class.low-stock]="item.lowStock">{{ item.stock }}</span><span>{{ item.minimumStock }}</span>
@@ -38,6 +44,19 @@
         <div class="field"><label for="code">Code</label><input id="code" type="text" maxlength="50" formControlName="code" /></div>
         <div class="field"><label for="name">Nom du produit</label><input id="name" type="text" maxlength="150" formControlName="name" /></div>
         <div class="field"><label for="category">Catégorie</label><select id="category" formControlName="category">@for (category of categories; track category.value) { <option [value]="category.value">{{ category.label }}</option> }</select></div>
+        <section class="image-field">
+          <div class="image-preview">
+            @if (imagePreviewUrl) { <img [src]="imagePreviewUrl" [alt]="imageAltText.value || 'Aperçu du produit'" /> }
+            @else { <span><svg lucideImagePlus size="25"></svg>Aucune photo</span> }
+          </div>
+          <div class="image-controls">
+            <label class="image-picker" for="productImage"><svg lucideImagePlus size="16"></svg>{{ imagePreviewUrl ? 'Remplacer la photo' : 'Choisir une photo' }}</label>
+            <input id="productImage" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectImage($event)" />
+            <small>JPEG, PNG ou WebP · 2 Mo maximum</small>
+            @if (editingItem?.imagePublicId) { <button class="delete-image" type="button" [disabled]="isSubmitting" (click)="deleteImage()"><svg lucideTrash2 size="15"></svg>Supprimer la photo</button> }
+          </div>
+        </section>
+        <div class="field"><label for="imageAltText">Texte alternatif <span>(accessibilité)</span></label><input id="imageAltText" type="text" maxlength="255" [formControl]="imageAltText" placeholder="Ex. Bouteille d’eau minérale 1,5 L" /></div>
         <div class="field-grid"><div class="field"><label for="price">Prix de vente (DH)</label><input id="price" type="number" min="0.01" step="0.01" formControlName="sellingPrice" /></div><div class="field"><label for="minimumStock">Seuil minimum</label><input id="minimumStock" type="number" min="0" formControlName="minimumStock" /></div></div>
         @if (!editingItem) { <div class="field"><label for="initialStock">Stock initial</label><input id="initialStock" type="number" min="0" formControlName="initialStock" /></div> }
         @if (editingItem) { <label class="toggle-row"><input type="checkbox" formControlName="active" /><span>Produit disponible à la vente</span></label> }

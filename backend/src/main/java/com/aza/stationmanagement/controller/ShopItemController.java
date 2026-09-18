@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/shop-items")
@@ -67,5 +68,21 @@ public class ShopItemController {
             @Valid @RequestBody StockAdjustmentDTO requestDTO
     ) {
         return ResponseEntity.ok(shopItemService.adjustStock(shopItemId, requestDTO));
+    }
+
+    @PostMapping(value = "/{shopItemId}/image", consumes = "multipart/form-data")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ShopItemResponseDTO> uploadImage(
+            @PathVariable Long shopItemId,
+            @RequestPart("file") MultipartFile file,
+            @RequestParam(value = "altText", required = false) String altText
+    ) {
+        return ResponseEntity.ok(shopItemService.uploadImage(shopItemId, file, altText));
+    }
+
+    @DeleteMapping("/{shopItemId}/image")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ShopItemResponseDTO> deleteImage(@PathVariable Long shopItemId) {
+        return ResponseEntity.ok(shopItemService.deleteImage(shopItemId));
     }
 }

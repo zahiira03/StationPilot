@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { CashRegisterSession } from '../models/fuel-transaction.model';
+import { CashRegisterSession, PageResponse } from '../models/fuel-transaction.model';
 
 @Injectable({ providedIn: 'root' })
 export class CashRegisterSessionService {
@@ -11,6 +11,11 @@ export class CashRegisterSessionService {
 
   findCurrent(): Observable<CashRegisterSession> {
     return this.http.get<CashRegisterSession>(`${this.url}/current`);
+  }
+
+  findMine(page = 0): Observable<PageResponse<CashRegisterSession>> {
+    const params = new HttpParams().set('page', page).set('size', 20);
+    return this.http.get<PageResponse<CashRegisterSession>>(`${this.url}/mine`, { params });
   }
 
   open(openingBalance: number): Observable<CashRegisterSession> {

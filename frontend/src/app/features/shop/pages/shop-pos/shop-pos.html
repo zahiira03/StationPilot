@@ -6,11 +6,19 @@
         <span class="session-status"><i></i>Caisse ouverte</span>
         <span class="session-reference">{{ session.reference }} · {{ session.openedAt | date:'HH:mm' }}</span>
       }
-      <button class="icon-button" type="button" title="Actualiser le catalogue" aria-label="Actualiser le catalogue" (click)="load()"><svg lucideRefreshCw size="18"></svg></button>
+      <a class="history-link" routerLink="/dashboard">Historique des ventes</a>
+      <button class="icon-button" type="button" title="Actualiser le catalogue" aria-label="Actualiser le catalogue" [disabled]="isSubmitting" (click)="load()"><svg lucideRefreshCw size="18"></svg></button>
     </div>
   </header>
   @if (errorMessage) { <p class="feedback feedback--error" role="alert">{{ errorMessage }}</p> }
-  @if (completedSale) { <p class="feedback feedback--success">Vente {{ completedSale.reference }} encaissée · Monnaie rendue : {{ completedSale.changeAmount | number:'1.2-2' }} DH</p> }
+  @if (completedSale; as sale) {
+    <div class="sale-confirmation" role="status" aria-live="polite">
+      <strong>Vente encaissée avec succès</strong>
+      <span>{{ sale.reference }} · {{ sale.totalAmount | number:'1.2-2' }} DH</span>
+      <span>Monnaie rendue : {{ sale.changeAmount | number:'1.2-2' }} DH · Vous pouvez commencer une nouvelle vente.</span>
+      <div><button type="button" (click)="startNewSale()">Nouvelle vente</button><a routerLink="/dashboard">Voir l’historique</a></div>
+    </div>
+  }
 
   @if (!session) {
     <section class="open-register">
@@ -25,7 +33,7 @@
     <section class="pos-grid">
       <div class="catalog">
         <div class="catalog-toolbar">
-          <label class="search-field"><svg lucideSearch size="19"></svg><input type="search" placeholder="Rechercher un produit ou saisir un code" [value]="search" (input)="search=$any($event.target).value" /></label>
+          <label class="search-field"><svg lucideSearch size="19"></svg><input #productSearch type="search" placeholder="Rechercher un produit ou saisir un code" [value]="search" (input)="search=$any($event.target).value" /></label>
           <span class="stock-count">{{ filteredItems.length }} produits disponibles</span>
         </div>
         <div class="catalog-filters">
@@ -38,11 +46,14 @@
         <div class="product-grid">
           @for (item of filteredItems; track item.id) {
             <article class="product-card" [class.product-card--selected]="quantityInCart(item.id) > 0">
-              <div class="product-visual" aria-hidden="true"><span>{{ productInitials(item) }}</span><svg lucidePackageOpen size="30"></svg></div>
+              <div class="product-visual">
+                @if (productImageUrl(item, 400); as imageUrl) { <img [src]="imageUrl" [alt]="item.imageAltText || item.name" /> }
+                @else { <span>{{ productInitials(item) }}</span><svg lucidePackageOpen size="30"></svg> }
+              </div>
               <span class="stock-badge" [class.stock-badge--low]="item.lowStock">{{ item.stock }} en stock</span>
               <div class="product-content"><small>{{ item.code }}</small><h2>{{ item.name }}</h2><strong>{{ item.sellingPrice | number:'1.2-2' }} DH</strong></div>
               @if (quantityInCart(item.id) === 0) {
-                <button class="add-button" type="button" (click)="add(item)"><svg lucidePlus size="17"></svg>Ajouter au ticket</button>
+                <button class="add-button" type="button" [disabled]="isSubmitting" (click)="add(item)"><svg lucidePlus size="17"></svg>Ajouter au ticket</button>
               } @else {
                 <div class="card-stepper">
                   <button type="button" aria-label="Diminuer la quantité" (click)="decrement(item.id)"><svg lucideMinus size="16"></svg></button>
@@ -65,7 +76,10 @@
         <div class="cart-lines">
           @for (line of cartLines; track line.item.id) {
             <article>
-              <span class="line-avatar">{{ productInitials(line.item) }}</span>
+              <span class="line-avatar">
+                @if (productImageUrl(line.item, 160); as imageUrl) { <img [src]="imageUrl" [alt]="line.item.imageAltText || line.item.name" /> }
+                @else { {{ productInitials(line.item) }} }
+              </span>
               <div class="line-info"><strong>{{ line.item.name }}</strong><small>{{ line.item.sellingPrice | number:'1.2-2' }} DH / unité</small></div>
               <button class="remove" type="button" title="Retirer du ticket" aria-label="Retirer du ticket" (click)="remove(line.item.id)"><svg lucideTrash2 size="16"></svg></button>
               <div class="quantity"><button type="button" aria-label="Diminuer" (click)="decrement(line.item.id)"><svg lucideMinus size="14"></svg></button><span>{{ line.quantity }}</span><button type="button" aria-label="Augmenter" [disabled]="line.quantity >= line.item.stock" (click)="add(line.item)"><svg lucidePlus size="14"></svg></button></div>

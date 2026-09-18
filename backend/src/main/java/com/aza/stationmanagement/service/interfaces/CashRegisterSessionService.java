@@ -10,5 +10,6 @@ public interface CashRegisterSessionService {
     CashRegisterSessionResponseDTO open(CashRegisterOpenDTO requestDTO);
     CashRegisterSessionResponseDTO close(Long sessionId, CashRegisterCloseDTO requestDTO);
     CashRegisterSessionResponseDTO findCurrent();
+    Page<CashRegisterSessionResponseDTO> findMine(Pageable pageable);
     Page<CashRegisterSessionResponseDTO> findAllByStation(Long stationId, Pageable pageable);
 }

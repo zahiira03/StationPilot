@@ -24,4 +24,7 @@ public interface CashRegisterSessionRepository extends JpaRepository<CashRegiste
     boolean existsByCashierIdAndStatus(Long cashierId, CashRegisterSessionStatus status);
 
     Page<CashRegisterSession> findAllByStationIdOrderByOpenedAtDesc(Long stationId, Pageable pageable);
+
+    Page<CashRegisterSession> findAllByCashierIdAndStationIdOrderByOpenedAtDescIdDesc(
+            Long cashierId, Long stationId, Pageable pageable);
 }

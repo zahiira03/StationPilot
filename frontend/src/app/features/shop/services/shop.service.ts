@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PageResponse } from '../../fuel-transactions/models/fuel-transaction.model';
 
 import {
   ShopCheckoutPayment, ShopItem, ShopItemCreateRequest, ShopItemPage,
@@ -26,6 +27,17 @@ export class ShopService {
     return this.http.put<ShopItem>(`${this.itemsUrl}/${id}`, request);
   }
 
+  uploadItemImage(id: number, file: File, altText: string): Observable<ShopItem> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (altText.trim()) formData.append('altText', altText.trim());
+    return this.http.post<ShopItem>(`${this.itemsUrl}/${id}/image`, formData);
+  }
+
+  deleteItemImage(id: number): Observable<ShopItem> {
+    return this.http.delete<ShopItem>(`${this.itemsUrl}/${id}/image`);
+  }
+
   adjustStock(id: number, request: {
     movementType: 'PURCHASE' | 'MANUAL_ADJUSTMENT' | 'LOSS' | 'DAMAGE';
     quantityChange: number;
@@ -37,6 +49,11 @@ export class ShopService {
 
   createSale(lines: { shopItemId: number; quantity: number }[]): Observable<ShopSale> {
     return this.http.post<ShopSale>(this.salesUrl, { lines });
+  }
+
+  findPaidBySession(sessionId: number, page = 0): Observable<PageResponse<ShopSale>> {
+    const params = new HttpParams().set('page', page).set('size', 20);
+    return this.http.get<PageResponse<ShopSale>>(`${this.salesUrl}/session/${sessionId}`, { params });
   }
 
   checkout(saleId: number, payments: ShopCheckoutPayment[]): Observable<ShopSale> {

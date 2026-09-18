@@ -4,6 +4,7 @@ import com.aza.stationmanagement.dto.shopitem.ShopItemCreateDTO;
 import com.aza.stationmanagement.dto.shopitem.ShopItemResponseDTO;
 import com.aza.stationmanagement.dto.shopitem.ShopItemUpdateDTO;
 import com.aza.stationmanagement.dto.shopitem.StockAdjustmentDTO;
+import com.aza.stationmanagement.dto.storage.StoredProductImage;
 import com.aza.stationmanagement.entities.AppUser;
 import com.aza.stationmanagement.entities.ShopItem;
 import com.aza.stationmanagement.entities.Station;
@@ -20,11 +21,16 @@ import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.repository.StockMovementRepository;
 import com.aza.stationmanagement.security.CurrentUserService;
 import com.aza.stationmanagement.service.interfaces.ShopItemService;
+import com.aza.stationmanagement.service.interfaces.ProductImageStorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
@@ -34,6 +40,7 @@ import static com.aza.stationmanagement.utils.StringNormalizer.normalizeIdentifi
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class ShopItemServiceImpl implements ShopItemService {
 
     private static final EnumSet<StockMovementType> MANUAL_TYPES = EnumSet.of(
@@ -49,6 +56,7 @@ public class ShopItemServiceImpl implements ShopItemService {
     private final StockMovementRepository stockMovementRepository;
     private final ShopItemMapper shopItemMapper;
     private final CurrentUserService currentUserService;
+    private final ProductImageStorageService productImageStorageService;
 
     @Override
     @Transactional
@@ -138,6 +146,52 @@ public class ShopItemServiceImpl implements ShopItemService {
         return shopItemMapper.toResponseDTO(item);
     }
 
+    @Override
+    @Transactional
+    public ShopItemResponseDTO uploadImage(Long shopItemId, MultipartFile file, String altText) {
+        ShopItem item = findAccessibleItem(shopItemId);
+        String previousPublicId = item.getImagePublicId();
+        StoredProductImage uploadedImage = productImageStorageService.upload(shopItemId, file);
+
+        try {
+            item.setImagePublicId(uploadedImage.publicId());
+            item.setImageVersion(uploadedImage.version());
+            item.setImageSecureUrl(uploadedImage.secureUrl());
+            item.setImageAltText(normalizeAltText(altText, item.getName()));
+            item.setUpdatedAt(LocalDateTime.now());
+            ShopItem saved = shopItemRepository.saveAndFlush(item);
+
+            if (previousPublicId != null && !previousPublicId.isBlank()
+                    && !previousPublicId.equals(uploadedImage.publicId())) {
+                deleteAfterCommit(previousPublicId);
+            }
+            return shopItemMapper.toResponseDTO(saved);
+        } catch (RuntimeException exception) {
+            safelyDelete(uploadedImage.publicId());
+            throw exception;
+        }
+    }
+
+    @Override
+    @Transactional
+    public ShopItemResponseDTO deleteImage(Long shopItemId) {
+        ShopItem item = findAccessibleItem(shopItemId);
+        String publicId = item.getImagePublicId();
+
+        if (publicId == null || publicId.isBlank()) {
+            return shopItemMapper.toResponseDTO(item);
+        }
+
+        item.setImagePublicId(null);
+        item.setImageVersion(null);
+        item.setImageSecureUrl(null);
+        item.setImageAltText(null);
+        item.setUpdatedAt(LocalDateTime.now());
+        ShopItem saved = shopItemRepository.saveAndFlush(item);
+        deleteAfterCommit(publicId);
+        return shopItemMapper.toResponseDTO(saved);
+    }
+
     private void validateAdjustment(StockAdjustmentDTO requestDTO) {
         StockMovementType type = requestDTO.getMovementType();
         int quantity = requestDTO.getQuantityChange();
@@ -192,5 +246,33 @@ public class ShopItemServiceImpl implements ShopItemService {
 
     private String trim(String value) {
         return value == null ? null : value.trim();
+    }
+
+    private String normalizeAltText(String altText, String productName) {
+        String normalized = altText == null ? "" : altText.trim();
+        if (normalized.isEmpty()) {
+            return "Photo du produit " + productName;
+        }
+        if (normalized.length() > 255) {
+            throw new BusinessRuleException("Le texte alternatif ne doit pas dépasser 255 caractères");
+        }
+        return normalized;
+    }
+
+    private void deleteAfterCommit(String publicId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                safelyDelete(publicId);
+            }
+        });
+    }
+
+    private void safelyDelete(String publicId) {
+        try {
+            productImageStorageService.delete(publicId);
+        } catch (RuntimeException exception) {
+            log.warn("Unable to delete product image {} from external storage", publicId, exception);
+        }
     }
 }

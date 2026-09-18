@@ -95,7 +95,9 @@ public class SaleServiceImpl implements SaleService {
     @Transactional
     public SaleResponseDTO checkout(Long saleId, SaleCheckoutDTO requestDTO) {
         AppUser cashier = requireCurrentCashier();
-        Sale sale = findAccessibleSale(saleId);
+        Sale sale = saleRepository.findWithLockById(saleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sale not found with id: " + saleId));
+        currentUserService.requireSameStation(sale.getStation().getId());
         requireSaleOwner(sale, cashier);
         if (sale.getStatus() != SaleStatus.PENDING) {
             throw new InvalidSaleStateException("Only a pending sale can be paid");
@@ -180,6 +182,18 @@ public class SaleServiceImpl implements SaleService {
         currentUserService.requireSameStation(stationId);
         return saleRepository.findAllByStationIdOrderByCreatedAtDesc(stationId, pageable)
                 .map(saleMapper::toResponseDTO);
+    }
+
+    @Override
+    public Page<SaleResponseDTO> findPaidBySession(Long sessionId, Pageable pageable) {
+        AppUser cashier = requireCurrentCashier();
+        CashRegisterSession session = sessionRepository.findByIdAndStationId(sessionId, cashier.getStation().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Register session not found with id: " + sessionId));
+        if (!session.getCashier().getId().equals(cashier.getId())) {
+            throw new AccessDeniedException("A cashier can only view their own register sales");
+        }
+        return saleRepository.findAllByCashRegisterSessionIdAndStatusOrderByPaidAtDescIdDesc(
+                sessionId, SaleStatus.PAID, pageable).map(saleMapper::toResponseDTO);
     }
 
     private Map<Long, Integer> consolidateLines(SaleCreateDTO requestDTO) {

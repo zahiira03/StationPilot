@@ -43,6 +43,12 @@ public class CashRegisterSessionController {
         return ResponseEntity.ok(sessionService.findCurrent());
     }
 
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('CASHIER')")
+    public ResponseEntity<Page<CashRegisterSessionResponseDTO>> findMine(Pageable pageable) {
+        return ResponseEntity.ok(sessionService.findMine(pageable));
+    }
+
     @GetMapping("/station/{stationId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<CashRegisterSessionResponseDTO>> findAllByStation(

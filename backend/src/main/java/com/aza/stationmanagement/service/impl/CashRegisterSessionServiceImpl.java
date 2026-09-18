@@ -107,6 +107,13 @@ public class CashRegisterSessionServiceImpl implements CashRegisterSessionServic
                 .map(sessionMapper::toResponseDTO);
     }
 
+    @Override
+    public Page<CashRegisterSessionResponseDTO> findMine(Pageable pageable) {
+        AppUser cashier = requireCurrentCashier();
+        return sessionRepository.findAllByCashierIdAndStationIdOrderByOpenedAtDescIdDesc(
+                cashier.getId(), cashier.getStation().getId(), pageable).map(sessionMapper::toResponseDTO);
+    }
+
     private AppUser requireCurrentCashier() {
         AppUser user = appUserRepository.findById(currentUserService.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated user was not found"));

@@ -20,6 +20,10 @@ public class ShopItemResponseDTO {
     private int minimumStock;
     private boolean active;
     private boolean lowStock;
+    private String imagePublicId;
+    private Long imageVersion;
+    private String imageSecureUrl;
+    private String imageAltText;
     private Long stationId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

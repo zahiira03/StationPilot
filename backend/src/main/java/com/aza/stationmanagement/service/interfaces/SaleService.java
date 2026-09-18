@@ -12,4 +12,5 @@ public interface SaleService {
     SaleResponseDTO cancel(Long saleId);
     SaleResponseDTO findById(Long saleId);
     Page<SaleResponseDTO> findAllByStation(Long stationId, Pageable pageable);
+    Page<SaleResponseDTO> findPaidBySession(Long sessionId, Pageable pageable);
 }

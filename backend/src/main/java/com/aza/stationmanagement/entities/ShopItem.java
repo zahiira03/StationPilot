@@ -48,6 +48,18 @@ public class ShopItem {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "image_public_id", length = 255)
+    private String imagePublicId;
+
+    @Column(name = "image_version")
+    private Long imageVersion;
+
+    @Column(name = "image_secure_url", length = 1000)
+    private String imageSecureUrl;
+
+    @Column(name = "image_alt_text", length = 255)
+    private String imageAltText;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "station_id", nullable = false)
     private Station station;
