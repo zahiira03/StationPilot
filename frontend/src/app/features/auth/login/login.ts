@@ -74,9 +74,15 @@ export class Login {
             response.expiresIn
           );
 
+          const user = this.tokenStorage.getCurrentUser();
+          const cashierOnly = user?.roles.includes('CASHIER')
+            && !user.roles.includes('ADMIN')
+            && !user.roles.includes('OPERATOR');
           const destination = response.mustChangePassword
             ? '/change-password'
-            : '/dashboard';
+            : cashierOnly
+              ? '/caisse'
+              : '/dashboard';
 
           void this.router.navigate([destination]);
         },

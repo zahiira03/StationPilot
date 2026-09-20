@@ -54,6 +54,11 @@ export class FuelTransactionService {
     return this.http.post<FuelSale>(`${this.url}/${transactionId}/payments`, request);
   }
 
+  findAwaitingPaymentByStation(stationId: number, page = 0): Observable<PageResponse<FuelTransaction>> {
+    const params = new HttpParams().set('page', page).set('size', 20);
+    return this.http.get<PageResponse<FuelTransaction>>(`${this.url}/stations/${stationId}/awaiting-payment`, { params });
+  }
+
   reportUnpaid(transactionId: number, reason: string): Observable<FuelSale> {
     return this.http.patch<FuelSale>(`${this.url}/${transactionId}/report-unpaid`, { reason });
   }

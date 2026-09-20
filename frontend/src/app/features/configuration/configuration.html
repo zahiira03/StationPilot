@@ -1,0 +1,63 @@
+<main class="configuration">
+  <div class="station-row"><label for="configuration-station">Station</label><select id="configuration-station" [value]="stationId" [disabled]="saving" (change)="changeStation(+$any($event.target).value)">@for (station of stations; track station.id) { <option [value]="station.id">{{ station.name }} — {{ station.code }}</option> }</select></div>
+  <header class="page-heading"><div><p>Configuration des équipements</p><h1>Configuration</h1><span>Gérez vos cuves, carburants, pompes et pistolets depuis un seul espace.</span></div><div class="heading-actions"><span class="total">{{ loading ? '—' : total }} éléments au total</span><details class="add-menu"><summary>Ajouter un élément <span>⌄</span></summary><div>@for (kind of kinds; track kind) { <button type="button" [disabled]="loading || saving || !stationId" (click)="open(kind)">Ajouter {{ labels[kind] }}</button> }</div></details></div></header>
+  @if (error) { <div class="notice" role="alert">{{ error }} <button type="button" (click)="load()" [disabled]="saving">Réessayer</button></div> }
+  @if (!loading && !stations.length) { <p class="empty">Créez une station avant de configurer ses équipements.</p> }
+  <div class="configuration-layout">
+    <div class="main-column">
+      <section class="summary-cards" aria-label="Équipements">
+        <a href="#configuration-tanks" class="summary-card blue"><i><svg lucideWarehouse size="28"></svg></i><span>Cuves<strong>{{ loading ? '—' : tanks.length }}</strong><small>Cuves configurées</small></span><b>›</b></a>
+        <a href="#configuration-pumps" class="summary-card green"><i><svg lucideFuel size="28"></svg></i><span>Pompes<strong>{{ loading ? '—' : pumps.length }}</strong><small>Pompes configurées</small></span><b>›</b></a>
+        <button type="button" class="summary-card violet" (click)="showNozzles = !showNozzles" [attr.aria-expanded]="showNozzles"><i><svg lucideDroplets size="28"></svg></i><span>Pistolets<strong>{{ loading ? '—' : nozzles.length }}</strong><small>Voir tous les pistolets</small></span><b>›</b></button>
+      </section>
+      <section class="equipment-card" id="configuration-tanks">
+        <header><i class="blue"><svg lucideWarehouse size="22"></svg></i><div><h2>Cuves & carburants</h2><p>Gestion des cuves et de leurs carburants</p></div><button type="button" class="primary" (click)="open('tanks')" [disabled]="loading || saving || !stationId"><svg lucidePlus size="15"></svg>Ajouter une cuve</button></header>
+        <div class="table-scroll"><table><thead><tr><th>Cuve</th><th>Carburant</th><th>Capacité</th><th>Stock actuel</th><th>Seuil alerte</th><th>Statut</th><th></th></tr></thead><tbody>
+          @for (tank of tanks; track tank.id) { <tr [class.selected]="selected?.kind === 'tanks' && selected?.item?.id === tank.id"><td><button class="name-link" (click)="select('tanks',tank)">{{ tank.code }}</button></td><td><span class="fuel-dot"></span>{{ tank['gradeName'] }}</td><td>{{ tank['capacity'] | number }} L</td><td>{{ tank['currentStock'] | number }} L</td><td>{{ tank['minimumAlertLevel'] | number }} L</td><td><span [class]="'badge ' + statusClass(tank['operationalStatus'])">{{ statusLabel(tank['operationalStatus']) }}</span>@if (tank['currentStock'] <= tank['minimumAlertLevel']) { <small class="stock-warning">Stock bas</small> }</td><td><button class="icon-action" [attr.aria-label]="'Détails de ' + tank.code" (click)="select('tanks',tank)">•••</button></td></tr> } @empty { <tr><td colspan="7" class="empty">{{ loading ? 'Chargement…' : 'Aucune cuve configurée.' }}</td></tr> }
+        </tbody></table></div>
+        <footer><button class="text-button" (click)="showGrades = !showGrades" [attr.aria-expanded]="showGrades">{{ showGrades ? 'Masquer' : 'Gérer' }} les carburants ({{ grades.length }})</button><button class="text-button" (click)="open('grades')" [disabled]="loading || saving || !stationId">+ Ajouter un carburant</button></footer>
+        @if (showGrades) { <div class="table-scroll"><table><thead><tr><th>Carburant</th><th>Code</th><th>Prix / litre</th><th></th></tr></thead><tbody>@for (grade of grades; track grade.id) { <tr><td>{{ grade.name }}</td><td>{{ grade.code }}</td><td>{{ grade['pricePerLiter'] | number:'1.2-2' }} DH</td><td><button class="text-button" (click)="select('grades',grade)">Gérer</button></td></tr> } @empty { <tr><td colspan="4" class="empty">Ajoutez un carburant avant de créer une cuve.</td></tr> }</tbody></table></div> }
+      </section>
+      <section class="equipment-card" id="configuration-pumps">
+        <header><i class="blue"><svg lucideFuel size="22"></svg></i><div><h2>Pompes & pistolets</h2><p>Gestion des pompes et de leurs affectations</p></div><button class="primary" (click)="open('pumps')" [disabled]="loading || saving || !stationId"><svg lucidePlus size="15"></svg>Ajouter une pompe</button></header>
+        <div class="table-scroll"><table><thead><tr><th>Pompe</th><th>Îlot</th><th>Cuves reliées</th><th>Pistolets</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+          @for (pump of pumps; track pump.id) { <tr [class.selected]="selected?.kind === 'pumps' && selected?.item?.id === pump.id"><td><button class="name-link" (click)="select('pumps',pump)">{{ pump.code }}</button></td><td>{{ pump['islandCode'] }}</td><td>{{ pumpTanks(pump) }}</td><td>{{ countNozzles(pump) }}</td><td><span [class]="'badge ' + statusClass(pump['pumpStatus'])">{{ statusLabel(pump['pumpStatus']) }}</span></td><td class="actions"><button class="soft-button" (click)="select('pumps',pump)">Voir pistolets</button><button class="soft-button muted" (click)="open('pumps',pump)" [disabled]="saving">Modifier</button></td></tr> } @empty { <tr><td colspan="6" class="empty">{{ loading ? 'Chargement…' : 'Aucune pompe configurée.' }}</td></tr> }
+        </tbody></table></div>
+      </section>
+      @if (showNozzles) { <section class="equipment-card"><header><i class="violet"><svg lucideDroplets size="22"></svg></i><div><h2>Tous les pistolets</h2><p>Affectations aux pompes et aux cuves</p></div><button class="primary" (click)="open('nozzles')" [disabled]="saving || loading">Ajouter un pistolet</button></header><div class="table-scroll"><table><thead><tr><th>Pistolet</th><th>Pompe</th><th>Cuve</th><th>Carburant</th><th>Statut</th></tr></thead><tbody>@for (nozzle of nozzles; track nozzle.id) { <tr><td><button class="name-link" (click)="select('nozzles',nozzle)">{{ nozzle.code }}</button></td><td>{{ nozzle['pumpCode'] }}</td><td>{{ nozzle['tankCode'] }}</td><td>{{ nozzle['gradeName'] }}</td><td><span [class]="'badge ' + statusClass(nozzle['nozzleStatus'])">{{ statusLabel(nozzle['nozzleStatus']) }}</span></td></tr> } @empty { <tr><td colspan="5" class="empty">Aucun pistolet configuré.</td></tr> }</tbody></table></div></section> }
+    </div>
+    <aside class="detail-card">
+      <h2>Détails de l’équipement sélectionné</h2>
+      @if (selected; as selection) {
+        <div class="detail-title"><i class="blue"><svg lucideSettings size="23"></svg></i><div><strong>{{ selection.item.name || selection.item.code }}</strong><small>{{ labels[selection.kind] }} · {{ selection.item.code }}</small></div></div>
+        <dl>
+          @if (selection.kind === 'pumps') { <dt>Îlot</dt><dd>{{ selection.item['islandCode'] }}</dd><dt>Cuves reliées</dt><dd>{{ pumpTanks(selection.item) }}</dd><dt>Pistolets</dt><dd>{{ countNozzles(selection.item) }}</dd> }
+          @if (selection.kind === 'tanks') { <dt>Carburant</dt><dd>{{ selection.item['gradeName'] }}</dd><dt>Capacité</dt><dd>{{ selection.item['capacity'] | number }} L</dd><dt>Stock actuel</dt><dd>{{ selection.item['currentStock'] | number }} L</dd><dt>Seuil d’alerte</dt><dd>{{ selection.item['minimumAlertLevel'] | number }} L</dd> }
+          @if (selection.kind === 'grades') { <dt>Prix par litre</dt><dd>{{ selection.item['pricePerLiter'] | number:'1.2-2' }} DH</dd> }
+          @if (selection.kind === 'nozzles') { <dt>Pompe</dt><dd>{{ selection.item['pumpCode'] }}</dd><dt>Cuve</dt><dd>{{ selection.item['tankCode'] }}</dd><dt>Carburant</dt><dd>{{ selection.item['gradeName'] }}</dd><dt>Débit</dt><dd>{{ selection.item['flowRate'] | number }} L/min</dd> }
+          @if (selection.kind !== 'grades') { <dt><label for="equipment-status">Statut</label></dt><dd><select id="equipment-status" [value]="status(selection.item,selection.kind)" (change)="changeStatus($any($event.target).value)" [disabled]="saving || loading || status(selection.item,selection.kind) === 'FUELLING'">@if (status(selection.item,selection.kind) === 'FUELLING') { <option value="FUELLING">En distribution</option> }@for (value of statusOptions(selection.kind); track value) { <option [value]="value">{{ statusLabel(value) }}</option> }</select></dd> }
+        </dl>
+        <div class="detail-actions"><button class="soft-button" (click)="open(selection.kind,selection.item)" [disabled]="saving || loading">Modifier</button><button class="delete-button" (click)="remove()" [disabled]="saving || loading">Supprimer</button></div>
+        <section class="associated"><header><h3>Pistolets associés ({{ selectedNozzles.length }})</h3><button class="text-button" (click)="open('nozzles')" [disabled]="saving || loading">+ Ajouter</button></header><table><thead><tr><th>Pistolet</th><th>Carburant</th><th>Prix (DH/L)</th></tr></thead><tbody>@for (nozzle of selectedNozzles; track nozzle.id) { <tr><td><button class="name-link" (click)="select('nozzles',nozzle)">{{ nozzle.code }}</button></td><td>{{ nozzle['gradeName'] }}</td><td>{{ gradePrice(nozzle['gradeId']) | number:'1.2-2' }}</td></tr> } @empty { <tr><td colspan="3" class="empty">Aucun pistolet associé.</td></tr> }</tbody></table></section>
+      } @else { <div class="selection-empty"><svg lucideSettings size="35"></svg><p>Sélectionnez une cuve, un carburant, une pompe ou un pistolet pour gérer sa configuration.</p></div> }
+      <section class="alerts"><h3><svg lucideAlertTriangle size="17"></svg>Règles & alertes</h3>@for (alert of alerts; track $index) { <button (click)="select(alert.kind,alert.item)"><span>●</span>{{ alert.text }}</button> } @empty { <p>{{ loading ? 'Chargement…' : 'Aucune alerte sur les équipements.' }}</p> }</section>
+      <section class="quick-actions"><h3>Actions rapides</h3><div><button (click)="open('tanks')" [disabled]="saving || loading || !stationId">+ Ajouter une cuve</button><button (click)="open('pumps')" [disabled]="saving || loading || !stationId">+ Ajouter une pompe</button><button (click)="open('nozzles')" [disabled]="saving || loading || !stationId">+ Ajouter un pistolet</button><button (click)="export()" [disabled]="loading || !stationId">Exporter la configuration</button></div></section>
+    </aside>
+  </div>
+</main>
+@if (panel) {
+  <button class="backdrop" (click)="close()" aria-label="Fermer le formulaire" [disabled]="saving"></button>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="configuration-form-title" (keydown.escape)="close()"><header><div><p>Configuration</p><h2 id="configuration-form-title">{{ editingId === null ? 'Ajouter' : 'Modifier' }} {{ labels[panel] }}</h2></div><button (click)="close()" aria-label="Fermer" [disabled]="saving"><svg lucideX size="20"></svg></button></header>
+    @if (formError) { <p class="notice" role="alert">{{ formError }}</p> }
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @for (field of fields; track field.key) {
+        <label [for]="'equipment-' + field.key">{{ field.label }}{{ field.optional ? ' (facultatif)' : ' *' }}</label>
+        @if (field.type === 'select') { <select [id]="'equipment-' + field.key" [formControlName]="field.key"><option [ngValue]="null">Choisir…</option>@for (option of field.options; track option.id) { <option [ngValue]="option.id">{{ option.name }}</option> }</select>@if (!field.options?.length) { <small class="field-error">Créez d’abord cet élément depuis Configuration.</small> } }
+        @else { <input [id]="'equipment-' + field.key" [type]="field.type === 'number' ? 'number' : 'text'" [attr.min]="field.min ?? null" [attr.maxlength]="field.maxLength ?? null" [attr.step]="field.type === 'number' ? 'any' : null" [formControlName]="field.key" /> }
+        @if (form.controls[field.key].touched && form.controls[field.key].invalid) { <small class="field-error">Vérifiez ce champ.</small> }
+      }
+      @if (panel === 'tanks') { <p class="hint">Stock minimum &lt; seuil critique &lt; seuil d’alerte &lt; capacité utile ≤ capacité totale. Le stock actuel est alimenté par les opérations de stock.</p> }
+      <button class="primary" type="submit" [disabled]="saving || form.invalid">{{ saving ? 'Enregistrement…' : 'Enregistrer' }}</button>
+    </form>
+  </aside>
+}

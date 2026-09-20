@@ -1,73 +1,22 @@
 <section class="history" aria-labelledby="history-title">
-  <header>
-    <div><h2 id="history-title">Mes ventes encaissées</h2><p>Consultez chaque ticket dans sa session de caisse.</p></div>
-    <a class="primary-action" routerLink="/caisse/boutique">Nouvelle vente</a>
-  </header>
-  @if (sessionsError) {
-    <p class="error" role="alert">{{ sessionsError }} <button type="button" (click)="loadSessions()">Réessayer</button></p>
-  }
+  <header><div><h2 id="history-title">Historique des ventes</h2><p>Retrouvez et consultez les ventes de votre session.</p></div></header>
+  @if (sessionsError) { <p class="error" role="alert">{{ sessionsError }} <button type="button" (click)="loadSessions()">Réessayer</button></p> }
   @if (sessions.length) {
-    <div class="session-picker">
-      <label>Session de caisse
-        <select [value]="selectedSession?.id" (change)="selectSession(+$any($event.target).value)">
-          @for (session of sessions; track session.id) {
-            <option [value]="session.id">{{ session.openedAt | date:'dd/MM/yyyy HH:mm' }} · {{ session.status === 'OPEN' ? 'Ouverte' : 'Clôturée' }} · {{ session.reference }}</option>
-          }
-        </select>
-      </label>
-      @if (sessionsPage + 1 < sessionsTotalPages) {
-        <button type="button" [disabled]="isLoadingSessions" (click)="loadSessions()">Charger les sessions précédentes</button>
-      }
+    <div class="history-filters">
+      <label>Session de caisse<select [value]="selectedSession?.id" (change)="selectSession(+$any($event.target).value)">@for (session of sessions; track session.id) { <option [value]="session.id">{{ session.openedAt | date:'dd/MM/yyyy HH:mm' }} · {{ session.status === 'OPEN' ? 'Ouverte' : 'Clôturée' }}</option> }</select></label>
+      <label>Type de vente<select [value]="selectedSaleType" (change)="selectSaleType($any($event.target).value)"><option value="ALL">Toutes les ventes</option><option value="SHOP">Boutique</option><option value="FUEL">Carburant</option></select></label>
+      <label>Moyen de paiement<select [value]="paymentFilter" (change)="paymentFilter=$any($event.target).value"><option value="ALL">Tous</option><option value="CASH">Espèces</option><option value="CARD">Carte</option><option value="MOBILE">Mobile</option></select></label>
+      <label class="history-search">Recherche<input type="search" placeholder="Référence, produit ou transaction…" [value]="search" (input)="search=$any($event.target).value" /></label>
     </div>
-  } @else if (!isLoadingSessions && !sessionsError) {
-    <p class="empty">Vous n’avez pas encore de session de caisse. Ouvrez la caisse pour commencer une vente.</p>
-  }
-  @if (isLoadingSessions) { <p class="empty" role="status">Chargement des sessions…</p> }
-  @if (selectedSession; as session) {
-    <div class="session-summary">
-      <span><strong>{{ session.status === 'OPEN' ? 'Caisse ouverte' : 'Caisse clôturée' }}</strong><small>{{ session.reference }}</small></span>
-      <span>Fond de caisse : <strong>{{ session.openingBalance | number:'1.2-2' }} DH</strong></span>
-      @if (salesPage; as page) { <span><strong>{{ page.totalElements }}</strong> vente(s) encaissée(s)</span> }
-    </div>
-    @if (isLoadingSales) { <p class="empty" role="status">Chargement des ventes…</p> }
-    @else if (salesError) {
-      <p class="error" role="alert">{{ salesError }} <button type="button" (click)="loadSales()">Réessayer</button></p>
-    } @else if (salesPage; as page) {
-      @for (sale of page.content; track sale.id) {
-        <details class="sale">
-          <summary>
-            <span><strong>{{ sale.reference }}</strong><small>{{ sale.paidAt | date:'dd/MM/yyyy HH:mm' }} · {{ sale.saleType === 'SHOP' ? 'Boutique' : 'Carburant' }}</small></span>
-            <span class="sale-amount">{{ sale.totalAmount | number:'1.2-2' }} DH <small>Voir le détail</small></span>
-          </summary>
-          <div class="sale-detail">
-            @if (sale.lines.length) {
-              <div class="table-scroll"><table>
-                <caption>Articles du ticket</caption>
-                <thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead>
-                <tbody>@for (line of sale.lines; track line.id) {
-                  <tr><td>{{ line.itemName }}<small>{{ line.itemCode }}</small></td><td>{{ line.quantity }}</td><td>{{ line.unitPrice | number:'1.2-2' }} DH</td><td>{{ line.lineTotal | number:'1.2-2' }} DH</td></tr>
-                }</tbody>
-              </table></div>
-            } @else if (sale.saleType === 'FUEL') { <p>Vente de carburant · Transaction n° {{ sale.fuelTransactionId }}</p> }
-            <h3>Paiement</h3>
-            @for (payment of sale.payments; track payment.id) {
-              <p class="payment"><span>{{ paymentLabel(payment.paymentMethod) }} @if (payment.externalReference) { · {{ payment.externalReference }} }</span><strong>{{ payment.amount | number:'1.2-2' }} DH</strong></p>
-            }
-            <div class="totals">
-              <p><span>Total de la vente</span><strong>{{ sale.totalAmount | number:'1.2-2' }} DH</strong></p>
-              <p><span>Montant reçu</span><strong>{{ sale.amountPaid | number:'1.2-2' }} DH</strong></p>
-              <p><span>Monnaie rendue</span><strong>{{ sale.changeAmount | number:'1.2-2' }} DH</strong></p>
-            </div>
-          </div>
-        </details>
-      } @empty { <p class="empty">Aucune vente encaissée dans cette session.</p> }
-      @if (page.totalPages > 1) {
-        <nav class="pagination" aria-label="Pages des ventes">
-          <button type="button" [disabled]="page.number === 0" (click)="loadSales(page.number - 1)">Précédent</button>
-          <span>Page {{ page.number + 1 }} / {{ page.totalPages }}</span>
-          <button type="button" [disabled]="page.number + 1 >= page.totalPages" (click)="loadSales(page.number + 1)">Suivant</button>
-        </nav>
-      }
-    }
+  } @else if (!isLoadingSessions && !sessionsError) { <p class="empty">Aucune session de caisse disponible.</p> }
+  @if (isLoadingSessions || isLoadingSales) { <p class="empty" role="status">Chargement de l’historique…</p> }
+  @else if (salesError) { <p class="error" role="alert">{{ salesError }} <button type="button" (click)="loadSales()">Réessayer</button></p> }
+  @else if (salesPage; as page) {
+    <div class="history-table"><table><thead><tr><th>Date / Heure</th><th>Référence</th><th>Type</th><th>Détail</th><th>Montant</th><th>Paiement</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+      @for (sale of filteredSales; track sale.id) {
+        <tr [class.selected]="selectedSaleId === sale.id" (click)="selectSale(sale)" tabindex="0" (keydown.enter)="selectSale(sale)"><td>{{ sale.paidAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ sale.reference }}</td><td><span class="type-badge" [class.type-badge--fuel]="sale.saleType === 'FUEL'">{{ sale.saleType === 'SHOP' ? 'Boutique' : 'Carburant' }}</span></td><td>{{ sale.saleType === 'SHOP' ? (sale.lines[0]?.itemName || 'Produits boutique') : 'Transaction n° ' + sale.fuelTransactionId }}</td><td class="amount"><strong>{{ sale.totalAmount | number:'1.2-2' }} DH</strong></td><td>{{ sale.payments.length ? paymentLabel(sale.payments[0].paymentMethod) : '—' }}</td><td><span class="paid-badge">Payé</span></td><td><button class="view-button" type="button" aria-label="Voir le détail" (click)="$event.stopPropagation(); selectSale(sale)">Voir</button></td></tr>
+      } @empty { <tr><td colspan="8" class="empty-cell">Aucune vente trouvée.</td></tr> }
+    </tbody></table></div>
+    <footer class="history-footer"><span>Affichage de {{ filteredSales.length }} sur {{ page.totalElements }} résultat(s)</span>@if (page.totalPages > 1) { <nav class="pagination" aria-label="Pages des ventes"><button type="button" [disabled]="page.number === 0" (click)="loadSales(page.number - 1)">‹</button><strong>{{ page.number + 1 }}</strong><span>/ {{ page.totalPages }}</span><button type="button" [disabled]="page.number + 1 >= page.totalPages" (click)="loadSales(page.number + 1)">›</button></nav> }</footer>
   }
 </section>

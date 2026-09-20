@@ -71,6 +71,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/app-users/me").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/app-users/me").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/app-users/me/password").authenticated()
                         .requestMatchers("/api/app-users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

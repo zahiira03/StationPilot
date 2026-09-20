@@ -1,6 +1,6 @@
 package com.aza.stationmanagement.dto.shopitem;
 
-import com.aza.stationmanagement.entities.enums.ShopItemCategory;
+
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
@@ -24,8 +24,9 @@ public class ShopItemCreateDTO {
     @Size(max = 150)
     private String name;
 
-    @NotNull
-    private ShopItemCategory category;
+    @NotBlank
+    @Size(max = 64)
+    private String category;
 
     @NotNull
     @DecimalMin(value = "0.01")

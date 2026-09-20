@@ -2,6 +2,7 @@ package com.aza.stationmanagement.repository;
 
 import com.aza.stationmanagement.entities.Sale;
 import com.aza.stationmanagement.entities.enums.SaleStatus;
+import com.aza.stationmanagement.entities.enums.SaleType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +30,9 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
 
     Page<Sale> findAllByCashRegisterSessionIdAndStatusOrderByPaidAtDescIdDesc(
             Long sessionId, SaleStatus status, Pageable pageable);
+
+    Page<Sale> findAllByCashRegisterSessionIdAndStatusAndSaleTypeOrderByPaidAtDescIdDesc(
+            Long sessionId, SaleStatus status, SaleType saleType, Pageable pageable);
 
     @Query("""
             select coalesce(sum(sale.changeAmount), 0)

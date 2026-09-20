@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
-import { roleGuard } from './core/auth/role.guard';
+import { dashboardGuard, roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
@@ -22,6 +22,30 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'caisse',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['CASHIER'] },
+    loadComponent: () =>
+      import('./shared/layouts/cashier-layout/cashier-layout').then(
+        (component) => component.CashierLayout
+      ),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./features/shop/pages/shop-pos/shop-pos').then((component) => component.ShopPos)
+      },
+      {
+        path: 'carburant',
+        data: { initialTab: 'FUEL' },
+        loadComponent: () => import('./features/shop/pages/shop-pos/shop-pos').then((component) => component.ShopPos)
+      },
+      {
+        path: 'boutique',
+        loadComponent: () => import('./features/shop/pages/shop-pos/shop-pos').then((component) => component.ShopPos)
+      }
+    ]
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -32,7 +56,14 @@ export const routes: Routes = [
       ),
     children: [
       {
+        path: 'configuration',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+        loadComponent: () => import('./features/configuration/configuration').then(component => component.Configuration)
+      },
+      {
         path: 'dashboard',
+        canActivate: [dashboardGuard],
         loadComponent: () =>
           import(
             './features/dashboard/pages/dashboard/dashboard'
@@ -72,22 +103,6 @@ export const routes: Routes = [
           )
       },
       {
-        path: 'caisse/carburant',
-        canActivate: [roleGuard],
-        data: { roles: ['CASHIER'] },
-        loadComponent: () =>
-          import('./features/fuel-transactions/pages/fuel-payment/fuel-payment').then(
-            (component) => component.FuelPayment
-          )
-      },
-      {
-        path: 'caisse/boutique',
-        canActivate: [roleGuard],
-        data: { roles: ['CASHIER'] },
-        loadComponent: () =>
-          import('./features/shop/pages/shop-pos/shop-pos').then((component) => component.ShopPos)
-      },
-      {
         path: 'boutique/produits',
         canActivate: [roleGuard],
         data: { roles: ['ADMIN'] },
@@ -96,24 +111,8 @@ export const routes: Routes = [
             (component) => component.ProductManagement
           )
       },
-      {
-        path: 'carburants',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import('./features/grades/pages/grade-management/grade-management').then(
-            (component) => component.GradeManagement
-          )
-      },
-      {
-        path: 'pompes',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import('./features/pumps/pages/pump-list/pump-list').then(
-            (component) => component.PumpList
-          )
-      },
+      { path: 'carburants', redirectTo: 'configuration', pathMatch: 'full' },
+      { path: 'pompes', redirectTo: 'configuration', pathMatch: 'full' },
       {
         path: 'utilisateurs',
         canActivate: [roleGuard],
@@ -123,72 +122,12 @@ export const routes: Routes = [
             (component) => component.UserManagement
           )
       },
-      {
-        path: 'stations/:stationId/pumps/:pumpId/nozzles/new',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import(
-            './features/nozzles/pages/nozzle-form/nozzle-form'
-          ).then(
-            (component) => component.NozzleForm
-          )
-      },
-      {
-        path: 'stations/:stationId/pumps/:pumpId/nozzles/:nozzleId/edit',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import(
-            './features/nozzles/pages/nozzle-form/nozzle-form'
-          ).then(
-            (component) => component.NozzleForm
-          )
-      },
-      {
-        path: 'stations/:stationId/pumps/:pumpId/nozzles',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import(
-            './features/nozzles/pages/nozzle-list/nozzle-list'
-          ).then(
-            (component) => component.NozzleList
-          )
-      },
-      {
-        path: 'stations/:stationId/pumps/new',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import(
-            './features/pumps/pages/pump-form/pump-form'
-          ).then(
-            (component) => component.PumpForm
-          )
-      },
-      {
-        path: 'stations/:stationId/pumps/:pumpId/edit',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import(
-            './features/pumps/pages/pump-form/pump-form'
-          ).then(
-            (component) => component.PumpForm
-          )
-      },
-      {
-        path: 'stations/:stationId/pumps',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        loadComponent: () =>
-          import(
-            './features/pumps/pages/pump-list/pump-list'
-          ).then(
-            (component) => component.PumpList
-          )
-      },
+      { path: 'stations/:stationId/pumps/:pumpId/nozzles/new', redirectTo: ({ params }) => '/configuration?stationId=' + params['stationId'] },
+      { path: 'stations/:stationId/pumps/:pumpId/nozzles/:nozzleId/edit', redirectTo: ({ params }) => '/configuration?stationId=' + params['stationId'] },
+      { path: 'stations/:stationId/pumps/:pumpId/nozzles', redirectTo: ({ params }) => '/configuration?stationId=' + params['stationId'] },
+      { path: 'stations/:stationId/pumps/new', redirectTo: ({ params }) => '/configuration?stationId=' + params['stationId'] },
+      { path: 'stations/:stationId/pumps/:pumpId/edit', redirectTo: ({ params }) => '/configuration?stationId=' + params['stationId'] },
+      { path: 'stations/:stationId/pumps', redirectTo: ({ params }) => '/configuration?stationId=' + params['stationId'] },
       {
         path: 'stations',
         canActivate: [roleGuard],

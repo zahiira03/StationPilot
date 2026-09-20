@@ -1,113 +1,111 @@
 <main class="pos-page">
   <header class="pos-header">
-    <div><p>Caisse boutique</p><h1>Nouvelle vente</h1></div>
-    <div class="session-summary">
-      @if (session) {
-        <span class="session-status"><i></i>Caisse ouverte</span>
-        <span class="session-reference">{{ session.reference }} · {{ session.openedAt | date:'HH:mm' }}</span>
-      }
-      <a class="history-link" routerLink="/dashboard">Historique des ventes</a>
-      <button class="icon-button" type="button" title="Actualiser le catalogue" aria-label="Actualiser le catalogue" [disabled]="isSubmitting" (click)="load()"><svg lucideRefreshCw size="18"></svg></button>
-    </div>
+    <div><h1>Nouvelle vente</h1><p>Scannez un produit, sélectionnez une pompe ou ajoutez des articles</p></div>
+    <div class="header-actions">{{ session?.openedAt | date:'EEEE d MMM yyyy · HH:mm' }}</div>
   </header>
   @if (errorMessage) { <p class="feedback feedback--error" role="alert">{{ errorMessage }}</p> }
-  @if (completedSale; as sale) {
+  @if (completedSale || fuelSuccess) {
     <div class="sale-confirmation" role="status" aria-live="polite">
-      <strong>Vente encaissée avec succès</strong>
-      <span>{{ sale.reference }} · {{ sale.totalAmount | number:'1.2-2' }} DH</span>
-      <span>Monnaie rendue : {{ sale.changeAmount | number:'1.2-2' }} DH · Vous pouvez commencer une nouvelle vente.</span>
-      <div><button type="button" (click)="startNewSale()">Nouvelle vente</button><a routerLink="/dashboard">Voir l’historique</a></div>
+      <svg lucideCheck size="20"></svg><div><strong>Vente encaissée avec succès</strong>
+      @if (completedSale; as sale) { <span>{{ sale.reference }} · {{ sale.totalAmount | number:'1.2-2' }} DH · Monnaie : {{ sale.changeAmount | number:'1.2-2' }} DH</span> }
+      @else { <span>{{ fuelSuccess }}</span> }
+      <span>La caisse est prête pour le prochain règlement.</span></div>
+      <button type="button" aria-label="Fermer la confirmation" (click)="startNewSale()"><svg lucideX size="17"></svg></button>
     </div>
   }
-
-  @if (!session) {
+  @if (isCheckingSession) { <p class="feedback" role="status">Vérification de la session de caisse…</p> }
+  @else if (sessionError) { <p class="feedback feedback--error" role="alert">{{ sessionError }} <button type="button" (click)="load()">Réessayer</button></p> }
+  @else if (!session) {
     <section class="open-register">
-      <span class="open-register__icon"><svg lucideWallet size="25"></svg></span>
-      <div><h2>Ouvrir la caisse</h2><p>Renseignez le fond de caisse avant de commencer les ventes.</p></div>
+      <span class="open-register__icon"><svg lucideWallet size="24"></svg></span>
+      <div><h2>Ouvrir votre session de caisse</h2><p>Saisissez le fond de caisse pour commencer les encaissements.</p></div>
       <form [formGroup]="openingForm" (ngSubmit)="openSession()">
-        <label>Fond de caisse (DH)<input type="number" min="0" step=".01" placeholder="0,00" formControlName="openingBalance" /></label>
-        <button type="submit" [disabled]="isSubmitting">{{ isSubmitting ? 'Ouverture…' : 'Ouvrir la caisse' }}</button>
+        <label>Fond de caisse (DH)<input type="number" min="0" step="0.01" placeholder="0,00" formControlName="openingBalance" /></label>
+        <button class="primary-button" type="submit" [disabled]="isSubmitting || openingForm.invalid">Ouvrir la caisse</button>
       </form>
     </section>
-  } @else {
-    <section class="pos-grid">
-      <div class="catalog">
-        <div class="catalog-toolbar">
-          <label class="search-field"><svg lucideSearch size="19"></svg><input #productSearch type="search" placeholder="Rechercher un produit ou saisir un code" [value]="search" (input)="search=$any($event.target).value" /></label>
-          <span class="stock-count">{{ filteredItems.length }} produits disponibles</span>
-        </div>
-        <div class="catalog-filters">
-          <div class="category-list">
-            @for (category of categories; track category.value) {
-              <button type="button" [class.active]="selectedCategory === category.value" (click)="selectedCategory = category.value">{{ category.label }}</button>
-            }
-          </div>
-        </div>
-        <div class="product-grid">
-          @for (item of filteredItems; track item.id) {
-            <article class="product-card" [class.product-card--selected]="quantityInCart(item.id) > 0">
-              <div class="product-visual">
-                @if (productImageUrl(item, 400); as imageUrl) { <img [src]="imageUrl" [alt]="item.imageAltText || item.name" /> }
-                @else { <span>{{ productInitials(item) }}</span><svg lucidePackageOpen size="30"></svg> }
-              </div>
-              <span class="stock-badge" [class.stock-badge--low]="item.lowStock">{{ item.stock }} en stock</span>
-              <div class="product-content"><small>{{ item.code }}</small><h2>{{ item.name }}</h2><strong>{{ item.sellingPrice | number:'1.2-2' }} DH</strong></div>
-              @if (quantityInCart(item.id) === 0) {
-                <button class="add-button" type="button" [disabled]="isSubmitting" (click)="add(item)"><svg lucidePlus size="17"></svg>Ajouter au ticket</button>
-              } @else {
-                <div class="card-stepper">
-                  <button type="button" aria-label="Diminuer la quantité" (click)="decrement(item.id)"><svg lucideMinus size="16"></svg></button>
-                  <strong>{{ quantityInCart(item.id) }}</strong>
-                  <button type="button" aria-label="Augmenter la quantité" [disabled]="quantityInCart(item.id) >= item.stock" (click)="add(item)"><svg lucidePlus size="16"></svg></button>
-                </div>
-              }
-            </article>
-          } @empty {
-            <div class="empty-state"><svg lucidePackageOpen size="32"></svg><strong>Aucun produit trouvé</strong><span>Modifiez votre recherche pour afficher le catalogue.</span></div>
-          }
-        </div>
-      </div>
-
-      <aside class="cart-panel">
-        <header>
-          <div><span class="cart-icon"><svg lucideShoppingCart size="19"></svg></span><div><h2>Détails du ticket</h2><small>{{ itemCount }} article(s)</small></div></div>
-          @if (cart.size) { <button type="button" (click)="clearCart()">Vider</button> }
-        </header>
-        <div class="cart-lines">
-          @for (line of cartLines; track line.item.id) {
-            <article>
-              <span class="line-avatar">
-                @if (productImageUrl(line.item, 160); as imageUrl) { <img [src]="imageUrl" [alt]="line.item.imageAltText || line.item.name" /> }
-                @else { {{ productInitials(line.item) }} }
-              </span>
-              <div class="line-info"><strong>{{ line.item.name }}</strong><small>{{ line.item.sellingPrice | number:'1.2-2' }} DH / unité</small></div>
-              <button class="remove" type="button" title="Retirer du ticket" aria-label="Retirer du ticket" (click)="remove(line.item.id)"><svg lucideTrash2 size="16"></svg></button>
-              <div class="quantity"><button type="button" aria-label="Diminuer" (click)="decrement(line.item.id)"><svg lucideMinus size="14"></svg></button><span>{{ line.quantity }}</span><button type="button" aria-label="Augmenter" [disabled]="line.quantity >= line.item.stock" (click)="add(line.item)"><svg lucidePlus size="14"></svg></button></div>
-              <b>{{ line.quantity * line.item.sellingPrice | number:'1.2-2' }} DH</b>
-            </article>
-          } @empty {
-            <div class="empty-cart"><span><svg lucideShoppingCart size="28"></svg></span><strong>Votre ticket est vide</strong><p>Sélectionnez des produits dans le catalogue.</p></div>
-          }
-        </div>
-        <div class="checkout-area">
-          <div class="totals"><p><span>Sous-total</span><b>{{ total | number:'1.2-2' }} DH</b></p><p class="grand-total"><span>Total</span><strong>{{ total | number:'1.2-2' }} DH</strong></p></div>
-          <form [formGroup]="paymentForm" (ngSubmit)="checkout()">
-            <label class="payment-label">Mode de paiement</label>
-            <div class="methods">
-              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value==='CASH'" (click)="chooseMethod('CASH')"><svg lucideBanknote size="18"></svg>Espèces</button>
-              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value==='CARD'" (click)="chooseMethod('CARD')"><svg lucideCreditCard size="18"></svg>Carte</button>
-              <button type="button" [class.active]="paymentForm.controls.paymentMethod.value==='MOBILE'" (click)="chooseMethod('MOBILE')"><svg lucideSmartphone size="18"></svg>Mobile</button>
-            </div>
-            @if (paymentForm.controls.paymentMethod.value === 'CASH') {
-              <label>Montant reçu (DH)<input type="number" min="0" step=".01" placeholder="0,00" formControlName="receivedAmount" /></label>
-              <p class="change"><span>Monnaie à rendre</span><strong>{{ changeGiven | number:'1.2-2' }} DH</strong></p>
-            } @else {
-              <label>Référence du paiement<input type="text" maxlength="100" placeholder="Saisir la référence" formControlName="externalReference" /></label>
-            }
-            <button class="checkout-button" type="submit" [disabled]="!cart.size || isSubmitting">{{ isSubmitting ? 'Traitement…' : 'Encaisser · ' + (total | number:'1.2-2') + ' DH' }}</button>
-          </form>
-        </div>
-      </aside>
-    </section>
   }
+  <section class="pos-grid">
+    <section class="main-panel" aria-label="Opérations de caisse">
+      <nav class="workspace-tabs" role="tablist" aria-label="Opérations">
+        <button id="shop-tab" type="button" role="tab" aria-controls="shop-content" [attr.aria-selected]="activeTab === 'SHOP'" [class.active]="activeTab === 'SHOP'" [disabled]="isSubmitting" (click)="switchTab('SHOP')"><svg lucideShoppingCart size="18"></svg>Boutique @if (itemCount) { <b>{{ itemCount }}</b> }</button>
+        <button id="fuel-tab" type="button" role="tab" aria-controls="fuel-content" [attr.aria-selected]="activeTab === 'FUEL'" [class.active]="activeTab === 'FUEL'" [disabled]="isSubmitting" (click)="switchTab('FUEL')"><svg lucideFuel size="18"></svg>Carburant <b>{{ fuelTotalElements }}</b></button>
+        <button id="history-tab" type="button" role="tab" aria-controls="history-content" [attr.aria-selected]="activeTab === 'HISTORY'" [class.active]="activeTab === 'HISTORY'" [disabled]="isSubmitting" (click)="switchTab('HISTORY')"><svg lucideReceiptText size="18"></svg>Historique</button>
+      </nav>
+      @if (activeTab === 'SHOP') {
+        <div class="catalog" id="shop-content" role="tabpanel" aria-labelledby="shop-tab">
+          <div class="section-heading catalog-title">
+            <span class="heading-icon"><svg lucideShoppingCart size="22"></svg></span>
+            <div><h2>Catalogue de produits</h2><p>Recherchez un produit ou scannez le code-barres</p></div>
+          </div>
+          <div class="catalog-toolbar">
+            <label class="search-field"><svg lucideSearch size="18"></svg><input #productSearch aria-label="Rechercher un produit ou un code-barres" type="search" placeholder="Rechercher un produit, un code-barres…" [value]="search" (input)="search=$any($event.target).value" (keydown.enter)="addMatchingCode()" /></label>
+            <select class="category-select" aria-label="Catégorie" [value]="selectedCategory" (change)="selectedCategory=$any($event.target).value">
+              @for (category of categories; track category.value) { <option [value]="category.value">{{ category.label }}</option> }
+            </select>
+            <div class="view-toggle" aria-label="Affichage du catalogue"><button type="button" [class.active]="catalogView === 'GRID'" (click)="catalogView='GRID'" aria-label="Affichage en grille"><svg lucideGrid2X2 size="17"></svg></button><button type="button" [class.active]="catalogView === 'LIST'" (click)="catalogView='LIST'" aria-label="Affichage en liste"><svg lucideList size="18"></svg></button></div>
+          </div>
+          <div class="category-list" aria-label="Catégories de produits">
+            @for (category of categories; track category.value) { <button type="button" [class.active]="selectedCategory === category.value" [attr.aria-pressed]="selectedCategory === category.value" (click)="selectedCategory=category.value">{{ category.label }}</button> }
+          </div>
+          @if (catalogError) { <p class="feedback feedback--error" role="alert">{{ catalogError }} <button type="button" (click)="load()">Réessayer</button></p> }
+          @else if (isLoading) { <p class="empty-state" role="status">Chargement du catalogue…</p> }
+          @else {
+            <div class="product-grid" [class.product-grid--list]="catalogView === 'LIST'">
+              @for (item of filteredItems; track item.id) {
+                <article class="product-card" tabindex="0" role="button" [class.product-card--selected]="quantityInCart(item.id) > 0" [attr.aria-label]="'Ajouter ' + item.name + ' au panier'" (click)="add(item)" (keydown.enter)="add(item)">
+                  <div class="product-visual">
+                    @if (productImageUrl(item, 400); as imageUrl) { <img [src]="imageUrl" [alt]="item.imageAltText || item.name" loading="lazy" /> }
+                    @else { <svg lucidePackageOpen size="36"></svg> }
+                  </div>
+                  <div class="product-content"><h3>{{ item.name }}</h3><div><strong>{{ item.sellingPrice | number:'1.0-2' }} DH</strong><span class="product-quantity-actions"><button class="product-remove" type="button" [disabled]="isSubmitting || quantityInCart(item.id) === 0" [attr.aria-label]="'Diminuer la quantité de ' + item.name" (click)="$event.preventDefault(); $event.stopPropagation(); decrement(item.id)"><svg lucideMinus size="18"></svg></button><span class="product-quantity" aria-label="Quantité dans le panier">{{ quantityInCart(item.id) }}</span><button class="product-add" type="button" [disabled]="isSubmitting || quantityInCart(item.id) >= item.stock" [attr.aria-label]="'Ajouter ' + item.name + ' au ticket'" (click)="addFromCatalog($event, item)"><svg lucidePlus size="18"></svg></button></span></div></div>
+                </article>
+              } @empty { <div class="empty-state"><svg lucidePackageOpen size="32"></svg><strong>Aucun produit trouvé</strong><span>Essayez un autre nom, code ou catégorie.</span></div> }
+            </div>
+          }
+        </div>
+      } @else if (activeTab === 'FUEL') {
+        <div class="fuel-workspace" id="fuel-content" role="tabpanel" aria-labelledby="fuel-tab">
+          <div class="catalog-heading fuel-heading"><div><h2>Transactions carburant à traiter</h2><p>Sélectionnez une transaction pour afficher son règlement.</p></div><div class="fuel-heading-actions"><div class="view-toggle" aria-label="Affichage des transactions"><button type="button" [class.active]="fuelView === 'GRID'" [attr.aria-pressed]="fuelView === 'GRID'" (click)="setFuelView('GRID')" aria-label="Vue cartes"><svg lucideGrid2X2 size="17"></svg></button><button type="button" [class.active]="fuelView === 'LIST'" [attr.aria-pressed]="fuelView === 'LIST'" (click)="setFuelView('LIST')" aria-label="Vue liste"><svg lucideList size="18"></svg></button></div><button class="refresh-button" type="button" [disabled]="isLoadingFuel" (click)="loadFuel(fuelPage)"><svg lucideRefreshCw size="16"></svg>Actualiser</button></div></div>
+          <div class="fuel-tools"><div class="fuel-filters"><button type="button" [class.active]="fuelFilter === 'ALL'" (click)="fuelFilter='ALL'">Toutes <b>{{ fuelCount('ALL') }}</b></button><button type="button" [class.active]="fuelFilter === 'PENDING'" (click)="fuelFilter='PENDING'">À encaisser <b>{{ fuelCount('PENDING') }}</b></button><button type="button" [class.active]="fuelFilter === 'PARTIAL'" (click)="fuelFilter='PARTIAL'">Paiement partiel <b>{{ fuelCount('PARTIAL') }}</b></button></div><label class="search-field"><svg lucideSearch size="17"></svg><input aria-label="Rechercher une distribution" type="search" placeholder="Pompe, référence ou opérateur…" [value]="fuelSearch" (input)="fuelSearch=$any($event.target).value" /></label></div>
+          @if (fuelError) { <p class="feedback feedback--error" role="alert">{{ fuelError }} <button type="button" (click)="loadFuel(fuelPage)">Réessayer</button></p> }
+          @else if (isLoadingFuel) { <p class="empty-state" role="status">Chargement des distributions…</p> }
+          @else {
+            @if (fuelView === 'GRID') { <div class="fuel-grid">
+              @for (transaction of filteredTransactions; track transaction.id) {
+                <button class="fuel-card" type="button" [class.selected]="selectedFuel?.id === transaction.id" [disabled]="isSubmitting" (click)="selectFuel(transaction)">
+                  <div class="fuel-card-top"><span class="fuel-icon"><svg lucideFuel size="21"></svg></span><span class="fuel-status">{{ transaction.saleStatus === 'PARTIALLY_PAID' ? 'Paiement partiel' : 'À encaisser' }}</span></div>
+                  <h3>{{ transaction.pumpCode }} <small>· {{ transaction.nozzleCode }}</small></h3><p>{{ transaction.gradeName }}</p>
+                  <div class="fuel-card-amount"><strong>{{ ((transaction.amount ?? 0) - (transaction.amountPaid ?? 0)) | number:'1.2-2' }} <small>DH</small></strong><span>{{ transaction.actualVolume | number:'1.2-2' }} L</span></div>
+                  <footer><span>{{ transaction.saleReference || 'Distribution n° ' + transaction.id }}</span><span>{{ transaction.dispensedAt | date:'HH:mm' }}</span></footer><span class="fuel-card-action">Voir / Encaisser</span>
+                </button>
+              } @empty { <div class="empty-state"><svg lucideFuel size="32"></svg><strong>Aucune distribution à encaisser</strong><span>Les distributions terminées apparaîtront ici.</span></div> }
+            </div> } @else {
+              <div class="fuel-list" role="table" aria-label="Transactions carburant">
+                <div class="fuel-list-header" role="row"><span>Pompe / pistolet</span><span>Carburant</span><span>Référence / opérateur</span><span>Volume / prix</span><span>Montant</span><span>Date</span><span>Statut</span><span>Action</span></div>
+                @for (transaction of filteredTransactions; track transaction.id) {
+                  <div class="fuel-list-row" role="row" tabindex="0" [class.selected]="selectedFuel?.id === transaction.id" (click)="selectFuel(transaction)" (keydown.enter)="selectFuel(transaction)">
+                    <span class="pump-cell"><svg lucideFuel size="20"></svg><span><strong>{{ transaction.pumpCode }}</strong><small>{{ transaction.nozzleCode }}</small></span></span>
+                    <span><strong>{{ transaction.gradeName }}</strong></span>
+                    <span><strong>{{ transaction.saleReference || 'Distribution n° ' + transaction.id }}</strong><small>{{ transaction.operatorName || 'Opérateur n° ' + transaction.operatorId }}</small></span>
+                    <span><strong>{{ transaction.actualVolume | number:'1.2-2' }} L</strong><small>{{ transaction.unitPrice | number:'1.2-2' }} DH/L</small></span>
+                    <span class="fuel-list-amount">{{ ((transaction.amount ?? 0) - (transaction.amountPaid ?? 0)) | number:'1.2-2' }} DH</span>
+                    <span>{{ transaction.dispensedAt | date:'dd/MM HH:mm' }}</span>
+                    <span><b class="fuel-status">{{ transaction.saleStatus === 'PARTIALLY_PAID' ? 'Paiement partiel' : 'À encaisser' }}</b></span>
+                    <span><button class="fuel-list-action" type="button" [disabled]="isSubmitting" (click)="$event.stopPropagation(); selectFuel(transaction)">Voir / Encaisser</button></span>
+                  </div>
+                } @empty { <div class="empty-state"><svg lucideFuel size="32"></svg><strong>Aucune distribution à encaisser</strong><span>Modifiez la recherche ou les filtres.</span></div> }
+              </div>
+            }
+            @if (fuelTotalPages > 1) { <nav class="queue-pagination" aria-label="Pages des distributions"><button type="button" [disabled]="fuelPage === 0 || isSubmitting" (click)="loadFuel(fuelPage - 1)">Précédent</button><span>Page {{ fuelPage + 1 }} / {{ fuelTotalPages }}</span><button type="button" [disabled]="fuelPage + 1 >= fuelTotalPages || isSubmitting" (click)="loadFuel(fuelPage + 1)">Suivant</button></nav> }
+          }
+        </div>
+      } @else {
+        <div class="history-workspace" id="history-content" role="tabpanel" aria-labelledby="history-tab"><app-cashier-history [embedded]="true" (saleRequested)="switchTab($event)" (saleSelected)="selectHistorySale($event)" (selectionCleared)="selectedHistorySale=null" /></div>
+      }
+      <footer class="workspace-footer"><span><i></i>{{ session ? 'Session active' : 'Session à ouvrir' }}</span><span>{{ session ? (session.openingBalance | number:'1.2-2') + ' DH de fond de caisse' : 'Ouvrez la caisse avant de régler' }}</span></footer>
+    </section>
+
+    <app-cashier-invoice [selectedFuel]="selectedFuel" [historicalSale]="selectedHistorySale" [historyMode]="activeTab === 'HISTORY'" [cartLines]="cartLines" [total]="total" [sessionOpen]="!!session" [isSubmitting]="isSubmitting" [paymentForm]="paymentForm" (paymentRequested)="checkout()" (methodChanged)="chooseMethod($event)" (itemAdded)="add($event)" (itemDecremented)="decrement($event)" (itemRemoved)="remove($event)" (cartCleared)="clearCart()" (selectionDismissed)="dismissSelection()" />
+  </section>
 </main>

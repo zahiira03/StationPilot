@@ -1,26 +1,110 @@
 <main class="dashboard">
-  <header class="page-header">
+  <header class="page-header" [class.page-header--admin]="isAdmin">
     <div>
-      <p>{{ roleLabel }}</p>
-      <h1>Tableau de bord</h1>
+      @if (!isAdmin) { <p>{{ roleLabel }}</p> }
+      <h1>{{ isAdmin ? 'Bonjour Admin 👋' : 'Tableau de bord' }}</h1>
       <span>
-        @if (isAdmin) { Vue d’ensemble des opérations, des équipements et des équipes. }
+        @if (isAdmin) { Voici un aperçu de l’activité de vos stations aujourd’hui. }
         @else { Poste rattaché à la station {{ user?.stationId }} }
       </span>
     </div>
-    <div class="session-badge"><svg lucideShieldCheck size="18"></svg><span>Session sécurisée</span></div>
+    @if (isAdmin) { <div class="date-chip">{{ todayLabel }}</div> }
+    @else { <div class="session-badge"><svg lucideShieldCheck size="18"></svg><span>Session sécurisée</span></div> }
   </header>
 
   @if (isAdmin) {
-    <section class="metrics" aria-label="Indicateurs des stations">
-      <article><div><span>Stations</span><strong>{{ stationCount }}</strong><small>Stations supervisées</small></div><i><svg lucideBuilding2 size="21"></svg></i></article>
-      <article><div><span>Cuves</span><strong>{{ totalTankCount }}</strong><small>Capacité de stockage</small></div><i><svg lucideWarehouse size="21"></svg></i></article>
-      <article><div><span>Pompes</span><strong>{{ totalPumpCount }}</strong><small>Équipements configurés</small></div><i><svg lucideFuel size="21"></svg></i></article>
-      <article><div><span>Employés</span><strong>{{ totalUserCount }}</strong><small>Comptes rattachés</small></div><i><svg lucideUsers size="21"></svg></i></article>
+    @if (stations.length) {
+      <div class="station-filter">
+        <label for="dashboard-station">Station</label>
+        <select id="dashboard-station" [value]="selectedStationId" (change)="selectStation($any($event.target).value)">
+          @for (station of stations; track station.id) { <option [value]="station.id">{{ station.name }}</option> }
+        </select>
+      </div>
+    }
+    @if (kpisLoading) { <p class="state-message">Chargement des indicateurs…</p> }
+    @else if (kpisError) { <p class="state-message state-message--error">{{ kpisError }}</p> }
+    @else if (fuelKpis; as kpis) {
+      <section class="executive-kpis" aria-label="Indicateurs principaux">
+        <article class="kpi-card kpi-card--green"><i><svg lucideTrendingUp size="22"></svg></i><div><span>Carburant encaissé</span><strong>{{ formatFuelAmount(kpis.fuelCollectedAmountMad) }} <em>DH</em></strong><small>Paiements confirmés ce mois</small></div></article>
+        <article class="kpi-card kpi-card--blue"><i><svg lucideGauge size="22"></svg></i><div><span>Volume carburant</span><strong>{{ kpis.volumeLiters | number:'1.2-2' }} <em>L</em></strong><small>Volume réellement distribué</small></div></article>
+        <article class="kpi-card kpi-card--orange"><i><svg lucideReceiptText size="22"></svg></i><div><span>Distributions</span><strong>{{ kpis.transactionCount | number:'1.0-0' }}</strong><small>Transactions terminées</small></div></article>
+        <article class="kpi-card kpi-card--violet"><i><svg lucideUsers size="22"></svg></i><div><span>Équipe</span><strong>{{ totalUserCount }}</strong><small>Employés rattachés</small></div></article>
+      </section>
+    }
+
+    <section class="overview-grid">
+      <article class="dashboard-card sales-chart">
+        <header><div><h2>Évolution des ventes</h2><p>Paiements confirmés par heure</p></div><span class="chart-period">Ce mois</span></header>
+        <div class="chart-legend"><span><i class="dot dot--blue"></i>Carburant</span><span><i class="dot dot--green"></i>Boutique</span></div>
+        <svg class="line-chart" viewBox="0 0 540 190" preserveAspectRatio="none" role="img" aria-label="Évolution horaire des ventes carburant et boutique">
+          <g class="chart-grid"><line x1="20" y1="30" x2="520" y2="30"/><line x1="20" y1="75" x2="520" y2="75"/><line x1="20" y1="120" x2="520" y2="120"/><line x1="20" y1="165" x2="520" y2="165"/></g>
+          <polygon class="chart-area chart-area--blue" [attr.points]="chartArea('fuelAmountMad')"/><polygon class="chart-area chart-area--green" [attr.points]="chartArea('shopAmountMad')"/>
+          <polyline class="chart-line chart-line--blue" [attr.points]="chartPoints('fuelAmountMad')"/><polyline class="chart-line chart-line--green" [attr.points]="chartPoints('shopAmountMad')"/>
+        </svg>
+        <div class="chart-hours"><span>0h</span><span>4h</span><span>8h</span><span>12h</span><span>16h</span><span>20h</span><span>23h</span></div>
+      </article>
+      <article class="dashboard-card breakdown-card">
+        <header><div><h2>Répartition des ventes</h2><p>Carburants et boutique</p></div></header>
+        <div class="donut-layout">
+          <div class="donut" [style.background]="donutBackground"><div><strong>{{ formatFuelAmount(breakdownTotal) }}</strong><small>DH</small></div></div>
+          <div class="donut-legend">
+            @for (item of fuelKpis?.salesBreakdown ?? []; track item.label; let index = $index) {
+              <div><span><i [class]="'dot dot--' + index"></i>{{ item.label }}</span><strong>{{ breakdownPercent(item.amountMad) }}%</strong></div>
+            } @empty { <p>Aucune vente confirmée.</p> }
+          </div>
+        </div>
+      </article>
     </section>
 
-    <section class="content-section">
-      <div class="section-heading"><div><h2>Stations supervisées</h2><p>Données issues du backend StationPilot.</p></div></div>
+    <section class="operations-grid" aria-label="Stocks et meilleures ventes">
+      <article class="dashboard-card tank-levels">
+        <header><h2>Niveaux des cuves</h2>
+          @if (tanks.length > 4) { <button type="button" (click)="showAllTanks = !showAllTanks" [attr.aria-expanded]="showAllTanks">{{ showAllTanks ? 'Réduire' : 'Voir tout' }} <span aria-hidden="true">→</span></button> }
+        </header>
+        <div class="tank-list">
+          @if (tanksLoading) { <p class="widget-state">Chargement des cuves…</p> }
+          @else if (tanksError) { <p class="widget-state widget-state--error" role="alert">{{ tanksError }}</p> }
+          @else {
+            @for (tank of (showAllTanks ? tanks : tanks.slice(0, 4)); track tank.id; let index = $index) {
+              <div class="tank-row" [style.--tank-color]="tankColors[index % tankColors.length]">
+                <svg lucideFuel size="24" aria-hidden="true"></svg>
+                <div class="tank-name"><strong>{{ tank.gradeName }}</strong><small>{{ tank.name || tank.code }}</small></div>
+                <div class="tank-meter">
+                  <span>{{ tank.currentStock | number:'1.0-0' }} / {{ tank.capacity | number:'1.0-0' }} L</span>
+                  <div class="tank-track" role="progressbar" [attr.aria-label]="tank.name || tank.code" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="tankPercent(tank)"><i [style.width.%]="tankPercent(tank)"></i></div>
+                </div>
+                <strong class="tank-percent">{{ tank.capacity > 0 ? tankPercent(tank) + '%' : '—' }}</strong>
+              </div>
+            } @empty { <p class="widget-state">Aucune cuve disponible.</p> }
+          }
+        </div>
+      </article>
+      <article class="dashboard-card top-products">
+        <header><h2>Produits boutique les plus vendus</h2>
+          <select aria-label="Période des produits les plus vendus" [value]="productPeriod" (change)="loadTopProducts($any($event.target).value)">
+            <option value="today">Aujourd’hui</option><option value="week">7 derniers jours</option><option value="month">Ce mois</option>
+          </select>
+        </header>
+        @if (productsLoading) { <p class="widget-state">Chargement des ventes…</p> }
+        @else if (productsError) { <p class="widget-state widget-state--error" role="alert">{{ productsError }}</p> }
+        @else {
+          <ol class="product-ranking" aria-label="Classement par quantité vendue">
+            @for (product of topProducts; track product.productId; let index = $index) {
+              <li><span class="product-rank">{{ index + 1 }}</span><span class="product-name">{{ product.name }}</span><span class="product-quantity" title="Quantité vendue">{{ product.quantity | number:'1.0-0' }} <small>vendus</small></span><strong>{{ formatFuelAmount(product.amountMad) }} <small>DH</small></strong></li>
+            } @empty { <li class="widget-state">Aucune vente boutique payée sur cette période.</li> }
+          </ol>
+        }
+      </article>
+    </section>
+
+    <section class="infrastructure-strip dashboard-card" aria-label="Infrastructure supervisée">
+      <div><i class="fleet-stat--blue"><svg lucideBuilding2 size="21"></svg></i><span><strong>{{ stationCount }}</strong><small>Stations</small></span></div>
+      <div><i class="fleet-stat--green"><svg lucideWarehouse size="21"></svg></i><span><strong>{{ totalTankCount }}</strong><small>Cuves</small></span></div>
+      <div><i class="fleet-stat--orange"><svg lucideFuel size="21"></svg></i><span><strong>{{ totalPumpCount }}</strong><small>Pompes</small></span></div>
+    </section>
+
+    <section class="content-section dashboard-card">
+      <div class="section-heading"><div><h2>Stations supervisées</h2><p>Informations opérationnelles issues du backend StationPilot</p></div></div>
       @if (isLoading) {
         <p class="state-message">Chargement des stations…</p>
       } @else if (errorMessage) {

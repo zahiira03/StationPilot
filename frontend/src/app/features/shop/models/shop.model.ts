@@ -1,6 +1,7 @@
 import { PageResponse, PaymentMethod, SalePayment } from '../../fuel-transactions/models/fuel-transaction.model';
 
-export type ShopItemCategory = 'BEVERAGES' | 'SNACKS' | 'CAR_CARE' | 'OILS_AND_FLUIDS' | 'ACCESSORIES' | 'OTHER';
+export type ShopItemCategory = string;
+export interface ShopCategory { id: number; code: string; name: string; stationId: number; }
 
 export interface ShopItem {
   id: number;

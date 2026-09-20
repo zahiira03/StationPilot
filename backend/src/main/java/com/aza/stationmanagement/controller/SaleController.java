@@ -3,6 +3,7 @@ package com.aza.stationmanagement.controller;
 import com.aza.stationmanagement.dto.sale.SaleCheckoutDTO;
 import com.aza.stationmanagement.dto.sale.SaleCreateDTO;
 import com.aza.stationmanagement.dto.sale.SaleResponseDTO;
+import com.aza.stationmanagement.entities.enums.SaleType;
 import com.aza.stationmanagement.service.interfaces.SaleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -50,8 +51,9 @@ public class SaleController {
     @GetMapping("/session/{sessionId}")
     @PreAuthorize("hasRole('CASHIER')")
     public ResponseEntity<Page<SaleResponseDTO>> findPaidBySession(
-            @PathVariable Long sessionId, Pageable pageable) {
-        return ResponseEntity.ok(saleService.findPaidBySession(sessionId, pageable));
+            @PathVariable Long sessionId, Pageable pageable,
+            @RequestParam(required = false) SaleType saleType) {
+        return ResponseEntity.ok(saleService.findPaidBySession(sessionId, pageable, saleType));
     }
 
     @GetMapping("/station/{stationId}")

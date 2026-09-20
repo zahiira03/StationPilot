@@ -1,6 +1,6 @@
 package com.aza.stationmanagement.dto.shopitem;
 
-import com.aza.stationmanagement.entities.enums.ShopItemCategory;
+
 
 import lombok.Getter;
 import lombok.Setter;
@@ -14,7 +14,7 @@ public class ShopItemResponseDTO {
     private Long id;
     private String code;
     private String name;
-    private ShopItemCategory category;
+    private String category;
     private BigDecimal sellingPrice;
     private int stock;
     private int minimumStock;

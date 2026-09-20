@@ -1,0 +1,59 @@
+    <aside class="invoice-panel" [class.history-mode]="historyMode" aria-label="Facture et règlement" aria-live="polite">
+      <header class="invoice-header"><span class="invoice-icon"><svg lucideReceiptText size="21"></svg></span><div><h2>{{ historyMode ? 'Détail de la vente' : 'Détail du règlement' }}</h2>@if (hasSelection) { <p>{{ historicalSale ? historicalSale.reference : selectedFuel ? 'Encaissement carburant' : 'Panier boutique' }}</p> }</div>
+        @if (selectedFuel) { <button class="icon-button" type="button" aria-label="Désélectionner la distribution" [disabled]="isSubmitting" (click)="selectionDismissed.emit()"><svg lucideX size="17"></svg></button> }
+        @else if (cartLines.length) { <button class="clear-button" type="button" [disabled]="isSubmitting" (click)="cartCleared.emit()">Vider</button> }
+      </header>
+      @if (!hasSelection) {
+        <div class="empty-invoice"><span><svg lucideCreditCard size="38"></svg></span><h3>{{ historyMode ? 'Sélectionnez une vente' : 'Sélectionnez une distribution ou un produit' }}</h3><p>{{ historyMode ? 'Cliquez sur une ligne de l’historique pour consulter son détail.' : 'Le détail du règlement apparaîtra ici.' }}</p></div>
+        @if (!historyMode) { <footer class="invoice-footer"><svg lucideWallet size="18"></svg><div><strong>Astuce</strong><span>Scannez un produit, cliquez sur une transaction carburant ou sélectionnez un article pour commencer le règlement.</span></div></footer> }
+      } @else {
+        <div class="invoice-body">
+          @if (selectedFuel; as transaction) {
+            <div class="ticket-meta"><span>Distribution n° {{ transaction.id }}</span><b class="fuel-status">{{ transaction.saleStatus === 'PARTIALLY_PAID' ? 'Partiellement payée' : 'À encaisser' }}</b></div>
+            <div class="fuel-receipt"><span class="fuel-icon"><svg lucideFuel size="24"></svg></span><div><strong>{{ transaction.gradeName }}</strong><span>{{ transaction.pumpCode }} · {{ transaction.nozzleCode }}</span></div></div>
+            <dl class="fuel-details">
+              <div><dt>Référence</dt><dd>{{ transaction.saleReference || transaction.operationKey }}</dd></div>
+              <div><dt>Pompe</dt><dd>{{ transaction.pumpCode }}</dd></div><div><dt>Pistolet</dt><dd>{{ transaction.nozzleCode }}</dd></div>
+              <div><dt>Carburant</dt><dd>{{ transaction.gradeName }}</dd></div><div><dt>Opérateur</dt><dd>{{ transaction.operatorName || 'Opérateur n° ' + transaction.operatorId }}</dd></div>
+              <div><dt>Volume distribué</dt><dd>{{ transaction.actualVolume | number:'1.2-3' }} L</dd></div><div><dt>Prix unitaire</dt><dd>{{ transaction.unitPrice | number:'1.2-2' }} DH/L</dd></div>
+              <div><dt>Date</dt><dd>{{ (transaction.dispensedAt || transaction.createdAt) | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+              <div><dt>Statut distribution</dt><dd>Terminée</dd></div><div><dt>Total distribution</dt><dd>{{ transaction.amount | number:'1.2-2' }} DH</dd></div>
+              @if (transaction.amountPaid) { <div><dt>Déjà encaissé</dt><dd>{{ transaction.amountPaid | number:'1.2-2' }} DH</dd></div> }
+            </dl>
+          } @else if (historicalSale; as sale) {
+            <div class="ticket-meta"><span>{{ sale.saleType === 'SHOP' ? 'Boutique' : 'Carburant' }}</span><b class="paid-status">Payé</b></div>
+            <dl class="fuel-details history-details">
+              <div><dt>Référence</dt><dd>{{ sale.reference }}</dd></div><div><dt>Date / heure</dt><dd>{{ sale.paidAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+              <div><dt>Type</dt><dd>{{ sale.saleType === 'SHOP' ? 'Boutique' : 'Carburant' }}</dd></div>
+              @if (sale.fuelTransactionId) { <div><dt>Transaction carburant</dt><dd>N° {{ sale.fuelTransactionId }}</dd></div> }
+            </dl>
+            @if (sale.lines.length) { <div class="history-lines">@for (line of sale.lines; track line.id) { <p><span>{{ line.itemName }} <small>{{ line.quantity }} × {{ line.unitPrice | number:'1.2-2' }} DH</small></span><strong>{{ line.lineTotal | number:'1.2-2' }} DH</strong></p> }</div> }
+            <dl class="fuel-details history-details"><div><dt>Moyen de paiement</dt><dd>{{ sale.payments.length ? sale.payments[0].paymentMethod : '—' }}</dd></div><div><dt>Statut</dt><dd>Payé</dd></div><div class="history-total"><dt>Montant total</dt><dd>{{ sale.totalAmount | number:'1.2-2' }} DH</dd></div></dl>
+          } @else {
+            <div class="ticket-meta"><span>{{ itemCount }} article(s)</span><span>Vente de produits</span></div>
+            <div class="cart-lines">
+              @for (line of cartLines; track line.item.id) {
+                <article>
+                  <span class="line-avatar">@if (productImageUrl(line.item, 160); as imageUrl) { <img [src]="imageUrl" [alt]="line.item.name" /> } @else { <svg lucidePackageOpen size="20"></svg> }</span>
+                  <div class="line-info"><strong>{{ line.item.name }}</strong><small>{{ line.item.sellingPrice | number:'1.2-2' }} DH / unité</small></div>
+                  <button class="remove" type="button" [disabled]="isSubmitting" [attr.aria-label]="'Retirer ' + line.item.name" (click)="itemRemoved.emit(line.item.id)"><svg lucideTrash2 size="15"></svg></button>
+                  <div class="quantity"><button type="button" [disabled]="isSubmitting" [attr.aria-label]="'Diminuer la quantité de ' + line.item.name" (click)="itemDecremented.emit(line.item.id)"><svg lucideMinus size="14"></svg></button><span>{{ line.quantity }}</span><button type="button" [disabled]="isSubmitting || line.quantity >= line.item.stock" [attr.aria-label]="'Augmenter la quantité de ' + line.item.name" (click)="itemAdded.emit(line.item)"><svg lucidePlus size="14"></svg></button></div>
+                  <b class="line-total">{{ line.quantity * line.item.sellingPrice | number:'1.2-2' }} DH</b>
+                </article>
+              }
+            </div>
+          }
+        </div>
+        @if (!historicalSale) { <section class="checkout-area">
+          <div class="totals">@if (!selectedFuel) { <p><span>Sous-total</span><b>{{ total | number:'1.2-2' }} DH</b></p> }<p class="grand-total"><span>{{ selectedFuel ? 'Reste à régler' : 'Total à régler' }}</span><strong>{{ paymentTotal | number:'1.2-2' }} <small>DH</small></strong></p></div>
+          <form [formGroup]="paymentForm" (ngSubmit)="paymentRequested.emit()">
+            <span class="payment-label">Mode de paiement</span>
+            <div class="methods" aria-label="Mode de paiement"><button type="button" [disabled]="isSubmitting" [class.active]="paymentForm.controls.paymentMethod.value === 'CASH'" [attr.aria-pressed]="paymentForm.controls.paymentMethod.value === 'CASH'" (click)="methodChanged.emit('CASH')"><svg lucideBanknote size="17"></svg>Espèces</button><button type="button" [disabled]="isSubmitting" [class.active]="paymentForm.controls.paymentMethod.value === 'CARD'" [attr.aria-pressed]="paymentForm.controls.paymentMethod.value === 'CARD'" (click)="methodChanged.emit('CARD')"><svg lucideCreditCard size="17"></svg>Carte</button><button type="button" [disabled]="isSubmitting" [class.active]="paymentForm.controls.paymentMethod.value === 'MOBILE'" [attr.aria-pressed]="paymentForm.controls.paymentMethod.value === 'MOBILE'" (click)="methodChanged.emit('MOBILE')"><svg lucideSmartphone size="17"></svg>Mobile</button></div>
+            @if (paymentForm.controls.paymentMethod.value === 'CASH') { <label>Montant reçu (DH)<input type="number" min="0" step="0.01" placeholder="0,00" formControlName="receivedAmount" [readOnly]="isSubmitting" /></label><p class="change"><span>Monnaie à rendre</span><strong>{{ changeGiven | number:'1.2-2' }} DH</strong></p> }
+            @else { <label>Référence du paiement<input type="text" maxlength="100" placeholder="Référence carte ou mobile" formControlName="externalReference" [readOnly]="isSubmitting" /></label> }
+            <button class="checkout-button" type="submit" [disabled]="!sessionOpen || isSubmitting || paymentTotal <= 0"><svg lucideCheck size="18"></svg>{{ isSubmitting ? 'Encaissement en cours…' : 'Encaisser' }}<span>{{ paymentTotal | number:'1.2-2' }} DH</span></button>
+            @if (!sessionOpen) { <p class="payment-hint">Ouvrez votre session pour encaisser.</p> }
+          </form>
+        </section> }
+      }
+    </aside>

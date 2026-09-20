@@ -4,13 +4,22 @@ import { Observable } from 'rxjs';
 import { PageResponse } from '../../fuel-transactions/models/fuel-transaction.model';
 
 import {
-  ShopCheckoutPayment, ShopItem, ShopItemCreateRequest, ShopItemPage,
+  ShopCategory, ShopCheckoutPayment, ShopItem, ShopItemCreateRequest, ShopItemPage,
   ShopItemUpdateRequest, ShopSale
 } from '../models/shop.model';
 
 @Injectable({ providedIn: 'root' })
 export class ShopService {
   private readonly http = inject(HttpClient);
+  findCategories(stationId: number): Observable<ShopCategory[]> {
+    return this.http.get<ShopCategory[]>(`/api/shop-categories/station/${stationId}`);
+  }
+  createCategory(stationId: number, name: string): Observable<ShopCategory> {
+    return this.http.post<ShopCategory>(`/api/shop-categories/station/${stationId}`, { name });
+  }
+  renameCategory(id: number, name: string): Observable<ShopCategory> {
+    return this.http.put<ShopCategory>(`/api/shop-categories/${id}`, { name });
+  }
   private readonly itemsUrl = '/api/shop-items';
   private readonly salesUrl = '/api/sales';
 
@@ -51,8 +60,9 @@ export class ShopService {
     return this.http.post<ShopSale>(this.salesUrl, { lines });
   }
 
-  findPaidBySession(sessionId: number, page = 0): Observable<PageResponse<ShopSale>> {
-    const params = new HttpParams().set('page', page).set('size', 20);
+  findPaidBySession(sessionId: number, page = 0, saleType?: ShopSale['saleType']): Observable<PageResponse<ShopSale>> {
+    let params = new HttpParams().set('page', page).set('size', 20);
+    if (saleType) params = params.set('saleType', saleType);
     return this.http.get<PageResponse<ShopSale>>(`${this.salesUrl}/session/${sessionId}`, { params });
   }
 

@@ -13,5 +13,16 @@ export const roleGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  return router.createUrlTree(['/dashboard']);
+  return router.createUrlTree([tokenStorage.hasAnyRole('CASHIER') ? '/caisse' : '/dashboard']);
+};
+
+export const dashboardGuard: CanActivateFn = () => {
+  const tokenStorage = inject(TokenStorageService);
+  const router = inject(Router);
+  const user = tokenStorage.getCurrentUser();
+  const cashierOnly = user?.roles.includes('CASHIER')
+    && !user.roles.includes('ADMIN')
+    && !user.roles.includes('OPERATOR');
+
+  return cashierOnly ? router.createUrlTree(['/caisse']) : true;
 };

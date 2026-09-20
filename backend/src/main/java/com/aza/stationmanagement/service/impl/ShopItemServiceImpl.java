@@ -50,6 +50,7 @@ public class ShopItemServiceImpl implements ShopItemService {
             StockMovementType.DAMAGE
     );
 
+    private final com.aza.stationmanagement.service.ShopCategoryService shopCategoryService;
     private final ShopItemRepository shopItemRepository;
     private final StationRepository stationRepository;
     private final AppUserRepository appUserRepository;
@@ -62,6 +63,7 @@ public class ShopItemServiceImpl implements ShopItemService {
     @Transactional
     public ShopItemResponseDTO create(ShopItemCreateDTO requestDTO) {
         Station station = findAccessibleStation(requestDTO.getStationId());
+        shopCategoryService.requireCategory(station.getId(), requestDTO.getCategory());
         String code = normalizeIdentifier(requestDTO.getCode());
         if (shopItemRepository.existsByStationIdAndCodeIgnoreCase(station.getId(), code)) {
             throw new ResourceAlreadyExistsException("An item with code " + code + " already exists in this station");
@@ -111,6 +113,7 @@ public class ShopItemServiceImpl implements ShopItemService {
             throw new ResourceAlreadyExistsException("Another item with code " + code + " already exists");
         }
 
+        shopCategoryService.requireCategory(item.getStation().getId(), requestDTO.getCategory());
         shopItemMapper.updateEntity(requestDTO, item);
         item.setCode(code);
         item.setName(requestDTO.getName().trim());

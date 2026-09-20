@@ -3,6 +3,7 @@ package com.aza.stationmanagement.service.impl;
 import com.aza.stationmanagement.dto.appuser.AppUserCreateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordUpdateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordResetDTO;
+import com.aza.stationmanagement.dto.appuser.AppUserProfileUpdateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserResponseDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserStatusRequestDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserSummaryResponseDTO;
@@ -84,6 +85,22 @@ public class AppUserServiceImpl implements AppUserService {
         AppUser appUser = findAppUser(appUserId);
         currentUserService.requireSameStation(appUser.getStation().getId());
         return appUserMapper.toResponseDTO(appUser);
+    }
+
+    @Override
+    public AppUserResponseDTO findOwnProfile() {
+        return appUserMapper.toResponseDTO(findAppUser(currentUserService.userId()));
+    }
+
+    @Override
+    @Transactional
+    public AppUserResponseDTO updateOwnProfile(AppUserProfileUpdateDTO requestDTO) {
+        AppUser appUser = findAppUser(currentUserService.userId());
+        appUser.setPhone(trimOptional(requestDTO.getPhone()));
+        appUser.setAddress(requestDTO.getAddress());
+        AppUser saved = appUserRepository.save(appUser);
+        audit(saved.getId(), "OWN_PROFILE_UPDATED", "Phone and address updated by account owner");
+        return appUserMapper.toResponseDTO(saved);
     }
 
 

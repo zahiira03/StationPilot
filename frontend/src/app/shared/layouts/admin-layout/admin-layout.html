@@ -1,10 +1,10 @@
-<div class="app-shell" [class.app-shell--menu-open]="menuOpen">
+<div class="app-shell" [class.app-shell--menu-open]="menuOpen" [class.app-shell--admin]="hasRole('ADMIN')">
   <button class="mobile-backdrop" type="button" aria-label="Fermer le menu" (click)="closeMenu()"></button>
   <aside class="sidebar" aria-label="Navigation principale">
     <div class="sidebar__header">
       <a class="brand" routerLink="/dashboard" (click)="closeMenu()">
         <span class="brand__mark"><img src="/images/station-management-logo.png" alt="" /></span>
-        <span><strong>StationPilot</strong><small>Gestion de stations</small></span>
+        <span><strong>StationPilot</strong><small>{{ hasRole('ADMIN') ? 'Gestion simple. Performance réelle.' : 'Gestion de stations' }}</small></span>
       </a>
       <button class="icon-button sidebar__close" type="button" aria-label="Fermer le menu" (click)="closeMenu()"><svg lucideX size="20"></svg></button>
     </div>
@@ -14,8 +14,7 @@
         <a routerLink="/dashboard" routerLinkActive="navigation__link--active" [routerLinkActiveOptions]="{ exact: true }" class="navigation__link" (click)="closeMenu()"><svg lucideLayoutDashboard size="19"></svg><span>Tableau de bord</span></a>
         @if (hasRole('ADMIN')) {
           <a routerLink="/stations" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideBuilding2 size="19"></svg><span>Stations</span></a>
-          <a routerLink="/carburants" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideDroplets size="19"></svg><span>Cuves et carburants</span></a>
-          <a routerLink="/pompes" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideFuel size="19"></svg><span>Pompes et pistolets</span></a>
+          <a routerLink="/configuration" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideSettings size="19"></svg><span>Configuration</span></a>
           <a routerLink="/boutique/produits" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucidePackage size="19"></svg><span>Produits boutique</span></a>
           <a routerLink="/utilisateurs" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideUsers size="19"></svg><span>Employés</span></a>
         }
@@ -23,8 +22,7 @@
           <a routerLink="/operations/distributions" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideGauge size="19"></svg><span>Distribution carburant</span></a>
         }
         @if (hasRole('CASHIER')) {
-          <a routerLink="/caisse/carburant" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideReceiptText size="19"></svg><span>Carburant à encaisser</span></a>
-          <a routerLink="/caisse/boutique" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideShoppingCart size="19"></svg><span>Caisse boutique</span></a>
+          <a routerLink="/caisse" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideReceiptText size="19"></svg><span>Caisse & encaissements</span></a>
         }
       </section>
     </nav>

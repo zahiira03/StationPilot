@@ -94,4 +94,11 @@ public class FuelTransactionController {
             Pageable pageable) {
         return ResponseEntity.ok(fuelTransactionService.findAllByStation(stationId, pageable));
     }
+
+    @GetMapping("/stations/{stationId}/awaiting-payment")
+    @PreAuthorize("hasRole('CASHIER')")
+    public ResponseEntity<Page<FuelTransactionResponseDTO>> findAwaitingPaymentByStation(
+            @PathVariable Long stationId, Pageable pageable) {
+        return ResponseEntity.ok(fuelTransactionService.findAwaitingPaymentByStation(stationId, pageable));
+    }
 }

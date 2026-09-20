@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
-  LucideBell, LucideBuilding2, LucideChevronDown, LucideDroplets, LucideFuel,
+  LucideBell, LucideBuilding2, LucideChevronDown, LucideSettings,
   LucideGauge, LucideLayoutDashboard, LucideLogOut, LucideMenu, LucidePackage,
-  LucideReceiptText, LucideShoppingCart, LucideUsers, LucideX
+  LucideReceiptText, LucideUsers, LucideX
 } from '@lucide/angular';
 
 import { UserRole } from '../../../core/auth/session-user.model';
@@ -13,9 +13,9 @@ import { TokenStorageService } from '../../../core/auth/token-storage';
   selector: 'app-admin-layout',
   imports: [
     RouterLink, RouterLinkActive, RouterOutlet, LucideBell, LucideBuilding2,
-    LucideChevronDown, LucideDroplets, LucideFuel, LucideGauge, LucideLayoutDashboard,
+    LucideChevronDown, LucideSettings, LucideGauge, LucideLayoutDashboard,
     LucideLogOut, LucideMenu, LucidePackage, LucideReceiptText,
-    LucideShoppingCart, LucideUsers, LucideX
+    LucideUsers, LucideX
   ],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.scss'

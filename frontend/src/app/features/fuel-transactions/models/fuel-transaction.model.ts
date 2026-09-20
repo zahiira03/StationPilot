@@ -10,6 +10,8 @@ export interface FuelTransaction {
   tankId: number;
   gradeId: number;
   operatorId: number;
+  operatorName?: string;
+  saleReference?: string | null;
   saleId: number | null;
   nozzleCode: string;
   pumpCode: string;

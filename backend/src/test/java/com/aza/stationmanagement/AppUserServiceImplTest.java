@@ -2,9 +2,11 @@ package com.aza.stationmanagement;
 
 import com.aza.stationmanagement.dto.appuser.AppUserCreateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordUpdateDTO;
+import com.aza.stationmanagement.dto.appuser.AppUserProfileUpdateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserStatusRequestDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserUpdateDTO;
 import com.aza.stationmanagement.entities.AppUser;
+import com.aza.stationmanagement.entities.Address;
 import com.aza.stationmanagement.entities.Station;
 import com.aza.stationmanagement.entities.enums.RoleType;
 import com.aza.stationmanagement.entities.enums.UserStatus;
@@ -95,6 +97,30 @@ class AppUserServiceImplTest {
         when(appUserRepository.existsByUsernameAndIdNot("other", 1L)).thenReturn(true);
         assertThatThrownBy(() -> appUserService.update(1L, request))
                 .isInstanceOf(ResourceAlreadyExistsException.class);
+    }
+
+    @Test
+    void employeeCanReadAndUpdateOnlyOwnContactDetails() {
+        AppUser user = user(UserStatus.ACTIVE);
+        Address address = new Address();
+        address.setStreet("12 avenue Hassan II");
+        address.setCity("Rabat");
+        address.setCountry("Maroc");
+        AppUserProfileUpdateDTO request = new AppUserProfileUpdateDTO();
+        request.setPhone("0612345678");
+        request.setAddress(address);
+
+        when(currentUserService.userId()).thenReturn(1L);
+        when(appUserRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(appUserRepository.save(user)).thenReturn(user);
+
+        appUserService.findOwnProfile();
+        appUserService.updateOwnProfile(request);
+
+        assertThat(user.getPhone()).isEqualTo("0612345678");
+        assertThat(user.getAddress()).isSameAs(address);
+        verify(appUserRepository).save(user);
+        verify(appUserMapper, org.mockito.Mockito.times(2)).toResponseDTO(user);
     }
 
     @Test

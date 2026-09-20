@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { AppUser, AppUserRequest, UserStatus } from '../models/user.model';
+import { AppUser, AppUserRequest, OwnProfileUpdate, UserStatus } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -15,6 +15,14 @@ export class UserService {
 
   create(request: AppUserRequest): Observable<AppUser> {
     return this.http.post<AppUser>(this.usersUrl, request);
+  }
+
+  findOwnProfile(): Observable<AppUser> {
+    return this.http.get<AppUser>(`${this.usersUrl}/me`);
+  }
+
+  updateOwnProfile(request: OwnProfileUpdate): Observable<AppUser> {
+    return this.http.patch<AppUser>(`${this.usersUrl}/me`, request);
   }
 
   changeStatus(userId: number, userStatus: UserStatus): Observable<AppUser> {

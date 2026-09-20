@@ -153,6 +153,26 @@ class SaleSessionHistoryTest {
         verifyNoInteractions(sales, mapper);
     }
 
+    @Test
+    void filtersProductsAndFuelBeforePagination() {
+        when(sessions.findByIdAndStationId(3L, 1L)).thenReturn(Optional.of(session));
+        PageRequest page = PageRequest.of(1, 20);
+        for (SaleType type : SaleType.values()) {
+            Sale sale = new Sale();
+            sale.setSaleType(type);
+            SaleResponseDTO dto = new SaleResponseDTO();
+            dto.setSaleType(type);
+            when(sales.findAllByCashRegisterSessionIdAndStatusAndSaleTypeOrderByPaidAtDescIdDesc(
+                    3L, SaleStatus.PAID, type, page)).thenReturn(new PageImpl<>(List.of(sale), page, 21));
+            when(mapper.toResponseDTO(sale)).thenReturn(dto);
+            var result = service.findPaidBySession(3L, page, type);
+            assertEquals(type, result.getContent().getFirst().getSaleType());
+            assertEquals(21, result.getTotalElements());
+            assertEquals(1, result.getNumber());
+        }
+        verify(sales, never()).findAllByCashRegisterSessionIdAndStatusOrderByPaidAtDescIdDesc(any(), any(), any());
+    }
+
     private SaleCheckoutDTO cashPayment() {
         SalePaymentRequestDTO payment = new SalePaymentRequestDTO();
         payment.setPaymentMethod(PaymentMethod.CASH);

@@ -186,11 +186,20 @@ public class SaleServiceImpl implements SaleService {
 
     @Override
     public Page<SaleResponseDTO> findPaidBySession(Long sessionId, Pageable pageable) {
+        return findPaidBySession(sessionId, pageable, null);
+    }
+
+    @Override
+    public Page<SaleResponseDTO> findPaidBySession(Long sessionId, Pageable pageable, SaleType saleType) {
         AppUser cashier = requireCurrentCashier();
         CashRegisterSession session = sessionRepository.findByIdAndStationId(sessionId, cashier.getStation().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Register session not found with id: " + sessionId));
         if (!session.getCashier().getId().equals(cashier.getId())) {
             throw new AccessDeniedException("A cashier can only view their own register sales");
+        }
+        if (saleType != null) {
+            return saleRepository.findAllByCashRegisterSessionIdAndStatusAndSaleTypeOrderByPaidAtDescIdDesc(
+                    sessionId, SaleStatus.PAID, saleType, pageable).map(saleMapper::toResponseDTO);
         }
         return saleRepository.findAllByCashRegisterSessionIdAndStatusOrderByPaidAtDescIdDesc(
                 sessionId, SaleStatus.PAID, pageable).map(saleMapper::toResponseDTO);

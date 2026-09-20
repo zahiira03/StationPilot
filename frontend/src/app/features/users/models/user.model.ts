@@ -7,10 +7,24 @@ export interface AppUser {
   firstName: string;
   lastName: string;
   username: string;
+  email: string;
+  phone: string | null;
   role: UserRole;
   userStatus: UserStatus;
   stationId: number;
   stationName: string;
+  address: UserAddress;
+}
+
+export interface UserAddress {
+  street: string;
+  city: string;
+  country: string;
+}
+
+export interface OwnProfileUpdate {
+  phone: string | null;
+  address: UserAddress;
 }
 
 export interface AppUserRequest {
