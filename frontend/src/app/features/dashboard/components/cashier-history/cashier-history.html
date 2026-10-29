@@ -1,0 +1,22 @@
+<section class="history" aria-labelledby="history-title">
+  <header><div><h2 id="history-title">Historique des ventes</h2><p>Retrouvez et consultez les ventes de votre session.</p></div></header>
+  @if (sessionsError) { <p class="error" role="alert">{{ sessionsError }} <button type="button" (click)="loadSessions()">Réessayer</button></p> }
+  @if (sessions.length) {
+    <div class="history-filters">
+      <label>Session de caisse<select [value]="selectedSession?.id" (change)="selectSession(+$any($event.target).value)">@for (session of sessions; track session.id) { <option [value]="session.id">{{ session.openedAt | date:'dd/MM/yyyy HH:mm' }} · {{ session.status === 'OPEN' ? 'Ouverte' : 'Clôturée' }}</option> }</select></label>
+      <label>Type de vente<select [value]="selectedSaleType" (change)="selectSaleType($any($event.target).value)"><option value="ALL">Toutes les ventes</option><option value="SHOP">Boutique</option><option value="FUEL">Carburant</option></select></label>
+      <label>Moyen de paiement<select [value]="paymentFilter" (change)="paymentFilter=$any($event.target).value"><option value="ALL">Tous</option><option value="CASH">Espèces</option><option value="CARD">Carte</option><option value="MOBILE">Mobile</option></select></label>
+      <label class="history-search">Recherche<input type="search" placeholder="Référence, produit ou transaction…" [value]="search" (input)="search=$any($event.target).value" /></label>
+    </div>
+  } @else if (!isLoadingSessions && !sessionsError) { <p class="empty">Aucune session de caisse disponible.</p> }
+  @if (isLoadingSessions || isLoadingSales) { <p class="empty" role="status">Chargement de l’historique…</p> }
+  @else if (salesError) { <p class="error" role="alert">{{ salesError }} <button type="button" (click)="loadSales()">Réessayer</button></p> }
+  @else if (salesPage; as page) {
+    <div class="history-table"><table><thead><tr><th>Date / Heure</th><th>Référence</th><th>Type</th><th>Détail</th><th>Montant</th><th>Paiement</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+      @for (sale of filteredSales; track sale.id) {
+        <tr [class.selected]="selectedSaleId === sale.id" (click)="selectSale(sale)" tabindex="0" (keydown.enter)="selectSale(sale)"><td>{{ sale.paidAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ sale.reference }}</td><td><span class="type-badge" [class.type-badge--fuel]="sale.saleType === 'FUEL'">{{ sale.saleType === 'SHOP' ? 'Boutique' : 'Carburant' }}</span></td><td>{{ sale.saleType === 'SHOP' ? (sale.lines[0]?.itemName || 'Produits boutique') : 'Transaction n° ' + sale.fuelTransactionId }}</td><td class="amount"><strong>{{ sale.totalAmount | number:'1.2-2' }} DH</strong></td><td>{{ sale.payments.length ? paymentLabel(sale.payments[0].paymentMethod) : '—' }}</td><td><span class="paid-badge">Payé</span></td><td><button class="view-button" type="button" aria-label="Voir le détail" (click)="$event.stopPropagation(); selectSale(sale)">Voir</button></td></tr>
+      } @empty { <tr><td colspan="8" class="empty-cell">Aucune vente trouvée.</td></tr> }
+    </tbody></table></div>
+    <footer class="history-footer"><span>Affichage de {{ filteredSales.length }} sur {{ page.totalElements }} résultat(s)</span>@if (page.totalPages > 1) { <nav class="pagination" aria-label="Pages des ventes"><button type="button" [disabled]="page.number === 0" (click)="loadSales(page.number - 1)">‹</button><strong>{{ page.number + 1 }}</strong><span>/ {{ page.totalPages }}</span><button type="button" [disabled]="page.number + 1 >= page.totalPages" (click)="loadSales(page.number + 1)">›</button></nav> }</footer>
+  }
+</section>

@@ -1,5 +1,6 @@
 package com.aza.stationmanagement;
 
+import com.aza.stationmanagement.config.CloudinaryProperties;
 import com.aza.stationmanagement.config.RsaKeysConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -7,7 +8,10 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.security.config.annotation.authentication.configuration.EnableGlobalAuthentication;
 
 @SpringBootApplication
-@EnableConfigurationProperties(RsaKeysConfig.class)
+@EnableConfigurationProperties({
+        RsaKeysConfig.class,
+        CloudinaryProperties.class
+})
 public class StationManagementApplication {
 
 	public static void main(String[] args) {

@@ -1,0 +1,108 @@
+<main class="products-page">
+  <header class="page-header">
+    <div><h1>Boutique</h1><span>Gérez les produits, les stocks et les ventes de la boutique.</span></div>
+    <div class="header-actions"><button class="secondary-button" type="button" (click)="load()" aria-label="Actualiser les produits"><svg lucideRefreshCw size="17"></svg></button><button class="primary-button" type="button" (click)="openCreate()"><svg lucidePlus size="17"></svg>Ajouter un produit</button></div>
+  </header>
+  @if (errorMessage && !panel) { <div class="notice" role="alert"><svg lucideAlertTriangle size="18"></svg>{{ errorMessage }}</div> }
+  <section class="shop-kpis" aria-label="Indicateurs boutique">
+    <article><i class="green"><svg lucidePackagePlus size="27"></svg></i><div><span>Produits actifs</span><strong>{{ isLoading ? '—' : activeCount }}</strong></div></article>
+    <article><i class="blue">↗</i><div><span>Ventes boutique aujourd’hui</span><strong>{{ salesToday === null ? '—' : (salesToday | number:'1.2-2') }} <small>DH</small></strong><small>{{ salesError || 'Paiements confirmés' }}</small></div></article>
+    <article><i class="orange"><svg lucideAlertTriangle size="27"></svg></i><div><span>Stock faible</span><strong>{{ isLoading ? '—' : lowCount }} <small>produits</small></strong></div></article>
+    <article><i class="red"><svg lucidePackagePlus size="27"></svg></i><div><span>Ruptures</span><strong>{{ isLoading ? '—' : emptyCount }} <small>produits</small></strong></div></article>
+  </section>
+  @if (showCategoryManager) {
+    <section class="category-manager">
+      <header><h2>Gérer les catégories</h2><button type="button" (click)="showCategoryManager = false" aria-label="Fermer les catégories"><svg lucideX size="18"></svg></button></header>
+      @if (categoriesLoading) { <p>Chargement des catégories…</p> }
+      @if (categoryError) { <p role="alert" class="notice">{{ categoryError }}</p> }
+      <form (submit)="$event.preventDefault(); saveCategory()">
+        <label for="category-name">{{ editingCategoryId === null ? 'Nouvelle catégorie' : 'Renommer la catégorie' }}</label>
+        <input id="category-name" [formControl]="categoryName" maxlength="100" placeholder="Ex. Produits locaux" />
+        <button type="submit" class="primary-button" [disabled]="categorySaving || categoryName.invalid || !categoryName.value.trim()">{{ categorySaving ? 'Enregistrement…' : editingCategoryId === null ? 'Ajouter' : 'Enregistrer' }}</button>
+        @if (editingCategoryId !== null) { <button type="button" (click)="cancelCategoryEdit()" [disabled]="categorySaving">Annuler</button> }
+      </form>
+      <ul>@for (category of categoryRecords; track category.id) { <li><span>{{ category.name }}</span><button type="button" (click)="editCategory(category)" [disabled]="categorySaving">Renommer</button></li> } @empty { <li>Créez votre première catégorie pour classer les produits.</li> }</ul>
+    </section>
+  }
+  <div class="shop-layout">
+  <section class="catalog-panel">
+    <h2>Liste des produits</h2>
+    <div class="toolbar">
+      <label><svg lucideSearch size="17"></svg><input type="search" aria-label="Rechercher un produit" placeholder="Rechercher un produit…" [value]="search" (input)="search = $any($event.target).value; page = 1" /></label>
+      <select aria-label="Catégorie" [value]="selectedCategory" (change)="selectedCategory = $any($event.target).value; page = 1"><option value="ALL">Toutes les catégories</option>@for (category of categories; track category.value) { <option [value]="category.value">{{ category.label }}</option> }</select>
+      <select aria-label="Statut" [value]="statusFilter" (change)="statusFilter = $any($event.target).value; page = 1"><option value="ALL">Tous les statuts</option><option>Disponible</option><option>Stock faible</option><option>Rupture</option><option>Inactif</option></select>
+    </div>
+    @if (isLoading) { <p class="empty-state" role="status">Chargement des produits…</p> } @else {    <div class="product-table">
+      <div class="product-table__head"><span>Produit</span><span>Catégorie</span><span>Prix</span><span>Stock</span><span>Statut</span><span>Dernière mise à jour</span><span>Actions</span></div>
+      @for (item of visibleItems; track item.id) {
+        <div class="product-table__row">
+          <span class="product-identity">
+            <span class="product-thumbnail">
+              @if (item.imageSecureUrl) { <img [src]="item.imageSecureUrl" [alt]="item.imageAltText || item.name" /> }
+              @else { <svg lucideImagePlus size="18"></svg> }
+            </span>
+            <span><strong>{{ item.name }}</strong><small>{{ item.code }}</small></span>
+          </span>
+          <span><em class="category-badge" [style.color]="categoryColor(item.category)" [style.background]="categoryColor(item.category) + '18'">{{ categoryLabel(item.category) }}</em></span>
+          <span>{{ item.sellingPrice | number:'1.2-2' }} DH</span>
+          <span class="stock-value" [class.low-stock]="item.lowStock" [class.out-of-stock]="item.stock <= 0">{{ item.stock }}</span>
+          <span><i class="stock-badge" [class.inactive]="!item.active" [class.warning]="item.active && item.lowStock && item.stock > 0" [class.danger]="item.active && item.stock <= 0"><b>●</b>{{ stockStatus(item) }}</i></span><span class="updated-at">{{ item.updatedAt | date:'dd/MM/yy HH:mm' }}</span>
+          <span class="row-actions"><button type="button" title="Ajuster le stock" aria-label="Ajuster le stock" (click)="openStock(item)"><svg lucideSlidersHorizontal size="16"></svg></button><button type="button" title="Modifier" aria-label="Modifier le produit" (click)="openEdit(item)"><svg lucidePencil size="16"></svg></button></span>
+        </div>
+      } @empty { <p class="empty-state">Aucun produit ne correspond à cette sélection.</p> }
+    </div>
+    <footer class="catalog-footer"><span>Affichage de {{ firstResult }} à {{ lastResult }} sur {{ filteredItems.length }} produits</span><nav aria-label="Pagination"><button type="button" aria-label="Page précédente" [disabled]="currentPage === 1" (click)="page = currentPage - 1">‹</button>@for (number of pages; track number) { <button type="button" [class.selected]="currentPage === number" [attr.aria-current]="currentPage === number ? 'page' : null" (click)="page = number">{{ number }}</button> }<button type="button" aria-label="Page suivante" [disabled]="currentPage === pageCount" (click)="page = currentPage + 1">›</button></nav></footer>
+    }
+  </section>
+  <aside class="shop-sidebar">
+    <section class="side-card"><header><h2>Catégories</h2><button type="button" (click)="showCategoryManager = !showCategoryManager" [attr.aria-expanded]="showCategoryManager">Gérer les catégories</button></header><div class="category-overview"><div class="category-donut" [style.background]="categoryChart"><div><strong>{{ isLoading ? '—' : items.length }}</strong><small>produits</small></div></div><div class="category-legend">@for (category of categories; track category.value; let index = $index) { <button type="button" (click)="selectedCategory = category.value; page = 1"><i [style.background]="chartColors[index % chartColors.length]"></i><span>{{ category.label }}</span><strong>{{ items.length ? (categoryCount(category.value) / items.length * 100 | number:'1.0-0') : 0 }}%</strong></button> }</div></div></section>
+    <section class="side-card"><header><h2>Produits les plus vendus</h2><small>Aujourd’hui</small></header><ol class="best-products">@for (product of topProducts; track product.productId; let index = $index) { <li><b>{{ index + 1 }}</b><span>{{ product.name }}</span><small>{{ product.quantity }} unités</small></li> } @empty { <li class="side-empty">{{ salesError || (salesToday === null ? 'Données de vente indisponibles.' : 'Aucune vente aujourd’hui.') }}</li> }</ol></section>
+    <section class="side-card"><header><h2>Alertes stock</h2><button type="button" (click)="statusFilter = 'Stock faible'; page = 1">Stocks faibles →</button></header><div class="stock-alerts">@for (item of stockAlerts.slice(0, 3); track item.id) { <button type="button" (click)="openStock(item)"><i [class.critical]="item.stock <= 0"><svg lucideAlertTriangle size="20"></svg></i><span><strong>{{ item.name }}</strong><small>{{ item.stock <= 0 ? 'Rupture de stock' : 'Stock faible : ' + item.stock + ' unités restantes' }}</small></span></button> } @empty { <p class="side-empty">{{ isLoading ? 'Chargement…' : 'Aucune alerte de stock.' }}</p> }</div></section>
+    <section class="export-card"><svg lucidePackagePlus size="28"></svg><div><strong>Rapport boutique</strong><small>Exportez les produits de votre sélection.</small></div><button type="button" (click)="exportReport()" [disabled]="isLoading || !filteredItems.length">Exporter</button></section>
+  </aside>
+  </div>
+</main>
+
+@if (panel) {
+  <button class="drawer-backdrop" type="button" aria-label="Fermer" (click)="closePanel()"></button>
+  <aside class="drawer" aria-label="Configuration produit">
+    <header><div><p>{{ panel === 'ITEM' ? 'Catalogue' : 'Mouvement de stock' }}</p><h2>{{ panel === 'ITEM' ? (editingItem ? 'Modifier le produit' : 'Nouveau produit') : stockItem?.name }}</h2></div><button type="button" aria-label="Fermer" (click)="closePanel()"><svg lucideX size="19"></svg></button></header>
+    @if (errorMessage) { <div class="notice" role="alert"><svg lucideAlertTriangle size="18"></svg>{{ errorMessage }}</div> }
+    @if (panel === 'ITEM') {
+      <form [formGroup]="itemForm" (ngSubmit)="saveItem()">
+        <div class="field"><label for="code">Code</label><input id="code" type="text" maxlength="50" formControlName="code" /></div>
+        <div class="field"><label for="name">Nom du produit</label><input id="name" type="text" maxlength="150" formControlName="name" /></div>
+        <div class="field"><label for="category">Catégorie</label><select id="category" formControlName="category"><option value="" disabled>Choisir une catégorie</option>@for (category of categories; track category.value) { <option [value]="category.value">{{ category.label }}</option> }</select></div>
+                <button type="button" class="category-shortcut" (click)="closePanel(); showCategoryManager = true">Gérer les catégories</button>
+        @if (categoryError) { <p class="notice">{{ categoryError }}</p> }
+        @if (!categoriesLoading && categories.length === 0) { <p>Ajoutez une catégorie avant de créer votre produit.</p> }
+        <section class="image-field">
+          <div class="image-preview">
+            @if (imagePreviewUrl) { <img [src]="imagePreviewUrl" [alt]="imageAltText.value || 'Aperçu du produit'" /> }
+            @else { <span><svg lucideImagePlus size="25"></svg>Aucune photo</span> }
+          </div>
+          <div class="image-controls">
+            <label class="image-picker" for="productImage"><svg lucideImagePlus size="16"></svg>{{ imagePreviewUrl ? 'Remplacer la photo' : 'Choisir une photo' }}</label>
+            <input id="productImage" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectImage($event)" />
+            <small>JPEG, PNG ou WebP · 2 Mo maximum</small>
+            @if (editingItem?.imagePublicId) { <button class="delete-image" type="button" [disabled]="isSubmitting" (click)="deleteImage()"><svg lucideTrash2 size="15"></svg>Supprimer la photo</button> }
+          </div>
+        </section>
+        <div class="field"><label for="imageAltText">Texte alternatif <span>(accessibilité)</span></label><input id="imageAltText" type="text" maxlength="255" [formControl]="imageAltText" placeholder="Ex. Bouteille d’eau minérale 1,5 L" /></div>
+        <div class="field-grid"><div class="field"><label for="price">Prix de vente (DH)</label><input id="price" type="number" min="0.01" step="0.01" formControlName="sellingPrice" /></div><div class="field"><label for="minimumStock">Seuil minimum</label><input id="minimumStock" type="number" min="0" formControlName="minimumStock" /></div></div>
+        @if (!editingItem) { <div class="field"><label for="initialStock">Stock initial</label><input id="initialStock" type="number" min="0" formControlName="initialStock" /></div> }
+        @if (editingItem) { <label class="toggle-row"><input type="checkbox" formControlName="active" /><span>Produit disponible à la vente</span></label> }
+        <button class="primary-button" type="submit" [disabled]="isSubmitting || itemForm.invalid || categoriesLoading"><svg lucidePackagePlus size="17"></svg>{{ editingItem ? 'Enregistrer' : 'Créer le produit' }}</button>
+      </form>
+    } @else {
+      <form [formGroup]="stockForm" (ngSubmit)="saveStock()">
+        <p class="stock-current">Stock actuel <strong>{{ stockItem?.stock }}</strong></p>
+        <div class="field"><label for="movementType">Type de mouvement</label><select id="movementType" formControlName="movementType"><option value="PURCHASE">Approvisionnement</option><option value="MANUAL_ADJUSTMENT">Ajustement manuel</option><option value="LOSS">Perte</option><option value="DAMAGE">Produit endommagé</option></select></div>
+        <div class="field"><label for="quantityChange">Quantité</label><input id="quantityChange" type="number" min="1" formControlName="quantityChange" /></div>
+        <div class="field"><label for="reference">Référence <span>(facultatif)</span></label><input id="reference" type="text" maxlength="100" formControlName="reference" /></div>
+        <div class="field"><label for="reason">Motif</label><textarea id="reason" rows="4" maxlength="500" formControlName="reason"></textarea></div>
+        <button class="primary-button" type="submit" [disabled]="isSubmitting">Enregistrer le mouvement</button>
+      </form>
+    }
+  </aside>
+}

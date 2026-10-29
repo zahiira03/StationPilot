@@ -1,0 +1,68 @@
+<main class="equipment-form-page">
+  <header class="page-header">
+    <div>
+      <p>Configuration de la pompe</p>
+      <h1>{{ isEditMode ? 'Modifier le nozzle' : 'Créer un nozzle' }}</h1>
+      <span>Le grade proposé provient d’une cuve de cette station.</span>
+    </div>
+    <button type="button" (click)="goBack()">Retour</button>
+  </header>
+
+  <section class="form-card">
+    @if (isLoading) {
+      <p class="state">Chargement...</p>
+    } @else {
+      <form [formGroup]="nozzleForm" (ngSubmit)="submit()">
+        <div class="form-grid">
+          <label>
+            <span>Code *</span>
+            <input formControlName="code" placeholder="NZ-01">
+            @if (nozzleForm.controls.code.touched && nozzleForm.controls.code.invalid) {
+              <small>Le code est obligatoire.</small>
+            }
+          </label>
+
+          <label>
+            <span>Numéro de série</span>
+            <input formControlName="serialNumber" placeholder="SNNZ0001">
+            @if (nozzleForm.controls.serialNumber.touched && nozzleForm.controls.serialNumber.invalid) {
+              <small>Utilisez 8 à 16 lettres ou chiffres.</small>
+            }
+          </label>
+
+          <label>
+            <span>Débit en L/min *</span>
+            <input type="number" min="0.01" step="0.01" formControlName="flowRate">
+            @if (nozzleForm.controls.flowRate.touched && nozzleForm.controls.flowRate.invalid) {
+              <small>Le débit doit être supérieur à zéro.</small>
+            }
+          </label>
+
+          <label>
+            <span>Grade de carburant *</span>
+            <select formControlName="gradeId">
+              <option [ngValue]="null">Sélectionnez un grade</option>
+              @for (grade of grades; track grade.id) {
+                <option [ngValue]="grade.id">
+                  {{ grade.name }} — {{ grade.tankCode }}
+                </option>
+              }
+            </select>
+            @if (grades.length === 0) {
+              <small>Aucun grade n’est disponible : configurez d’abord une cuve.</small>
+            }
+          </label>
+        </div>
+
+        @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+
+        <footer>
+          <button type="button" class="cancel" (click)="goBack()">Annuler</button>
+          <button type="submit" class="save" [disabled]="isSaving || grades.length === 0">
+            {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
+          </button>
+        </footer>
+      </form>
+    }
+  </section>
+</main>

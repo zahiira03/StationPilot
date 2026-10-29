@@ -1,0 +1,68 @@
+<main class="management-page employees-page">
+  <header class="page-header">
+    <div><h1>Employés</h1><p class="subtitle">Gérez la liste des employés et leurs informations essentielles.</p></div>
+    <button class="primary add-employee" type="button" (click)="showCreateForm = !showCreateForm" [disabled]="stationId === null" [attr.aria-expanded]="showCreateForm" aria-controls="employee-create"><svg lucidePlus size="18"></svg>Ajouter un employé</button>
+  </header>
+  @if (errorMessage) { <p class="alert" role="alert">{{ errorMessage }}</p> }
+  <section class="employee-stats" aria-label="Synthèse des employés de la station">
+    <article><span class="stat-icon violet"><svg lucideUsers size="29"></svg></span><div><span>Total employés</span><strong>{{ isLoading ? '—' : users.length }}</strong></div></article>
+    <article><span class="stat-icon blue"><svg lucideClock3 size="29"></svg></span><div><span>Comptes actifs</span><strong>{{ isLoading ? '—' : activeCount }}</strong></div></article>
+  </section>
+  @if (showCreateForm) {
+    <section class="panel form-panel" id="employee-create"><h2>Ajouter un employé</h2>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label><span>Prénom *</span><input formControlName="firstName"></label><label><span>Nom *</span><input formControlName="lastName"></label>
+      <label><span>Nom d’utilisateur *</span><input formControlName="username" autocomplete="off"></label><label><span>Mot de passe temporaire *</span><input type="password" formControlName="password" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+      <label><span>Rôle *</span><select formControlName="role">@for (role of roles; track role) {<option [value]="role">{{ roleLabel(role) }}</option>}</select></label>
+      <label><span>E-mail</span><input type="email" formControlName="email"></label><label><span>Téléphone</span><input formControlName="phone" placeholder="+33123456789"></label>
+      <label><span>Rue</span><input formControlName="street"></label><label><span>Ville</span><input formControlName="city"></label><label><span>Pays</span><input formControlName="country"></label>
+      <div class="form-actions"><button type="button" class="secondary" (click)="showCreateForm = false" [disabled]="isSaving">Annuler</button><button class="primary" type="submit" [disabled]="isSaving || stationId === null">{{ isSaving ? 'Création…' : 'Créer l’utilisateur' }}</button></div>
+    </form>
+
+
+      @if (form.touched && form.invalid) { <p class="validation-error" role="alert">Renseignez les champs obligatoires, un mot de passe de 8 caractères minimum et une adresse e-mail valide si elle est fournie.</p> }
+    </section>
+  }
+  <section class="panel employee-directory" aria-label="Liste des employés">
+    <div class="directory-filters">
+      <label class="search-box"><svg lucideSearch size="17"></svg><input aria-label="Rechercher un employé" placeholder="Rechercher un employé…" [value]="search" (input)="setFilter('search', $any($event.target).value)"></label>
+      <div class="filter-selects">
+        <select aria-label="Station" [value]="stationId ?? ''" (change)="onStationChange($event)" [disabled]="isSaving || !stations.length">
+          @for (station of stations; track station.id) { <option [value]="station.id">{{ station.name }}</option> }
+        </select>
+        <select aria-label="Filtrer par poste" [value]="roleFilter" (change)="setFilter('roleFilter', $any($event.target).value)">
+          <option value="">Tous les postes</option>@for (role of roles; track role) { <option [value]="role">{{ roleLabel(role) }}</option> }
+        </select>
+        <select aria-label="Filtrer par statut" [value]="statusFilter" (change)="setFilter('statusFilter', $any($event.target).value)">
+          <option value="">Tous les statuts</option><option value="ACTIVE">Actif</option><option value="INACTIVE">Inactif</option>
+        </select>
+      </div>
+    </div>
+    @if (isLoading) { <p class="empty" role="status">Chargement des employés…</p> }
+    @else {
+      <div class="table-wrap"><table>
+        <thead><tr><th>Nom</th><th>Poste</th><th>Station</th><th>Statut</th><th>Téléphone</th><th>Identifiant</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (user of visibleUsers; track user.id) {
+            <tr>
+              <td><div class="employee-name"><span class="avatar" [class.avatar--violet]="user.role === 'ADMIN'" [class.avatar--pink]="user.userStatus === 'INACTIVE'">{{ initials(user) }}</span><strong>{{ user.firstName }} {{ user.lastName }}</strong></div></td>
+              <td><span class="role-badge" [class.role-badge--admin]="user.role === 'ADMIN'" [class.role-badge--operator]="user.role === 'OPERATOR'">{{ roleLabel(user.role) }}</span></td>
+              <td>{{ user.stationName }}</td>
+              <td><span class="status" [class.status--inactive]="user.userStatus !== 'ACTIVE'"><i></i>{{ user.userStatus === 'ACTIVE' ? 'Actif' : 'Inactif' }}</span></td>
+              <td class="phone">{{ user.phone || '—' }}</td><td>{{ user.username }}</td>
+              <td><details class="action-menu"><summary [attr.aria-label]="'Actions pour ' + user.firstName + ' ' + user.lastName">•••</summary><div><button type="button" (click)="toggleStatus(user)">{{ user.userStatus === 'ACTIVE' ? 'Désactiver' : 'Activer' }}</button><button class="delete-action" type="button" (click)="remove(user)">Supprimer</button></div></details></td>
+            </tr>
+          } @empty { <tr><td colspan="7" class="empty-row">{{ users.length ? 'Aucun employé ne correspond à ces filtres.' : 'Aucun employé affecté à cette station.' }}</td></tr> }
+        </tbody>
+      </table></div>
+      <footer class="directory-footer">
+        <span>Affichage de {{ firstResult }} à {{ lastResult }} sur {{ filteredUsers.length }} employés</span>
+        <nav class="pagination" aria-label="Pagination des employés">
+          <button type="button" aria-label="Page précédente" [disabled]="currentPage === 1" (click)="page = currentPage - 1">‹</button>
+          @for (number of pages; track number) { <button type="button" [class.selected]="currentPage === number" [attr.aria-current]="currentPage === number ? 'page' : null" [attr.aria-label]="'Page ' + number" (click)="page = number">{{ number }}</button> }
+          <button type="button" aria-label="Page suivante" [disabled]="currentPage === pageCount" (click)="page = currentPage + 1">›</button>
+        </nav>
+      </footer>
+    }
+  </section>
+</main>

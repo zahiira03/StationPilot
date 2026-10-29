@@ -1,18 +1,18 @@
 package com.aza.stationmanagement.service.impl;
 
 import com.aza.stationmanagement.dto.nozzle.*;
-import com.aza.stationmanagement.entities.Grade;
 import com.aza.stationmanagement.entities.Nozzle;
 import com.aza.stationmanagement.entities.Pump;
+import com.aza.stationmanagement.entities.Tank;
 import com.aza.stationmanagement.entities.enums.NozzleStatus;
 import com.aza.stationmanagement.entities.enums.PumpStatus;
 import com.aza.stationmanagement.exception.BusinessRuleException;
 import com.aza.stationmanagement.exception.ResourceAlreadyExistsException;
 import com.aza.stationmanagement.exception.ResourceNotFoundException;
 import com.aza.stationmanagement.mapper.NozzleMapper;
-import com.aza.stationmanagement.repository.GradeRepository;
 import com.aza.stationmanagement.repository.NozzleRepository;
 import com.aza.stationmanagement.repository.PumpRepository;
+import com.aza.stationmanagement.repository.TankRepository;
 import com.aza.stationmanagement.service.interfaces.NozzleService;
 import com.aza.stationmanagement.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public class NozzleServiceImpl implements NozzleService {
 
     private final NozzleRepository nozzleRepository;
     private final PumpRepository pumpRepository;
-    private final GradeRepository gradeRepository;
+    private final TankRepository tankRepository;
     private final NozzleMapper nozzleMapper;
     private final CurrentUserService currentUserService;
 
@@ -43,20 +43,20 @@ public class NozzleServiceImpl implements NozzleService {
                 );
         currentUserService.requireSameStation(pump.getStation().getId());
 
-        Grade grade = gradeRepository
-                .findById(requestDTO.getGradeId())
+        Tank tank = tankRepository
+                .findById(requestDTO.getTankId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Grade not found with id: " + requestDTO.getGradeId())
+                        new ResourceNotFoundException("Tank not found with id: " + requestDTO.getTankId())
                 );
 
 
 
         Long pumpStationId = pump.getStation().getId();
-        Long gradeStationId = grade.getTank().getStation().getId();
+        Long tankStationId = tank.getStation().getId();
 
-        if (!pumpStationId.equals(gradeStationId)) {
+        if (!pumpStationId.equals(tankStationId)) {
             throw new BusinessRuleException(
-                    "Grade does not belong to the pump station"
+                    "Tank and pump must belong to the same station"
             );
         }
 
@@ -85,7 +85,7 @@ public class NozzleServiceImpl implements NozzleService {
         Nozzle nozzle = nozzleMapper.toEntity(requestDTO);
 
         nozzle.setPump(pump);
-        nozzle.setGrade(grade);
+        nozzle.setTank(tank);
         nozzle.setCode(normalizedCode);
         nozzle.setSerialNumber(normalizedSerialNumber);
         nozzle.setNozzleStatus(NozzleStatus.IDLE);
@@ -150,46 +150,40 @@ public class NozzleServiceImpl implements NozzleService {
                 );
         currentUserService.requireSameStation(targetPump.getStation().getId());
 
-        Grade targetGrade = gradeRepository.findById(requestDTO.getGradeId())
+        Tank targetTank = tankRepository.findById(requestDTO.getTankId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Grade not found with id: "
-                                        + requestDTO.getGradeId()
+                                "Tank not found with id: "
+                                        + requestDTO.getTankId()
                         )
                 );
-
-        if (targetGrade.getTank() == null) {
-            throw new BusinessRuleException(
-                    "Grade is not assigned to a tank"
-            );
-        }
+        currentUserService.requireSameStation(targetTank.getStation().getId());
 
         Long targetPumpStationId =
                 targetPump.getStation().getId();
 
-        Long targetGradeStationId =
-                targetGrade.getTank().getStation().getId();
+        Long targetTankStationId = targetTank.getStation().getId();
 
-        if (!targetPumpStationId.equals(targetGradeStationId)) {
+        if (!targetPumpStationId.equals(targetTankStationId)) {
             throw new BusinessRuleException(
-                    "Grade and pump must belong to the same station"
+                    "Tank and pump must belong to the same station"
             );
         }
 
         boolean pumpChanged =
                 !nozzle.getPump().getId().equals(targetPump.getId());
 
-        boolean gradeChanged =
-                !nozzle.getGrade().getId().equals(targetGrade.getId());
+        boolean tankChanged =
+                !nozzle.getTank().getId().equals(targetTank.getId());
 
-        if ((pumpChanged || gradeChanged)
+        if ((pumpChanged || tankChanged)
                 && Double.compare(
                 nozzle.getTotalDispensedVolume(),
                 0.0
         ) > 0) {
 
             throw new BusinessRuleException(
-                    "Nozzle pump or grade cannot be changed because it has dispensing history"
+                    "Nozzle pump or tank cannot be changed because it has dispensing history"
             );
         }
 
@@ -242,7 +236,7 @@ public class NozzleServiceImpl implements NozzleService {
         nozzle.setCode(normalizedCode);
         nozzle.setSerialNumber(normalizedSerialNumber);
         nozzle.setPump(targetPump);
-        nozzle.setGrade(targetGrade);
+        nozzle.setTank(targetTank);
 
         Nozzle updatedNozzle =
                 nozzleRepository.save(nozzle);

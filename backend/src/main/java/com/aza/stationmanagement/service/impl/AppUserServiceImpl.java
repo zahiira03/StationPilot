@@ -3,6 +3,7 @@ package com.aza.stationmanagement.service.impl;
 import com.aza.stationmanagement.dto.appuser.AppUserCreateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordUpdateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordResetDTO;
+import com.aza.stationmanagement.dto.appuser.AppUserProfileUpdateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserResponseDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserStatusRequestDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserSummaryResponseDTO;
@@ -19,6 +20,7 @@ import com.aza.stationmanagement.mapper.AppUserMapper;
 import com.aza.stationmanagement.repository.AppUserRepository;
 import com.aza.stationmanagement.repository.AppUserAuditRepository;
 import com.aza.stationmanagement.repository.SaleRepository;
+import com.aza.stationmanagement.repository.SalePaymentRepository;
 import com.aza.stationmanagement.repository.StationRepository;
 import com.aza.stationmanagement.repository.TransactionRepository;
 import com.aza.stationmanagement.service.interfaces.AppUserService;
@@ -43,6 +45,7 @@ public class AppUserServiceImpl implements AppUserService {
     private final StationRepository stationRepository;
     private final TransactionRepository transactionRepository;
     private final SaleRepository saleRepository;
+    private final SalePaymentRepository salePaymentRepository;
     private final AppUserAuditRepository auditRepository;
     private final AppUserMapper appUserMapper;
     private final PasswordEncoder passwordEncoder;
@@ -82,6 +85,22 @@ public class AppUserServiceImpl implements AppUserService {
         AppUser appUser = findAppUser(appUserId);
         currentUserService.requireSameStation(appUser.getStation().getId());
         return appUserMapper.toResponseDTO(appUser);
+    }
+
+    @Override
+    public AppUserResponseDTO findOwnProfile() {
+        return appUserMapper.toResponseDTO(findAppUser(currentUserService.userId()));
+    }
+
+    @Override
+    @Transactional
+    public AppUserResponseDTO updateOwnProfile(AppUserProfileUpdateDTO requestDTO) {
+        AppUser appUser = findAppUser(currentUserService.userId());
+        appUser.setPhone(trimOptional(requestDTO.getPhone()));
+        appUser.setAddress(requestDTO.getAddress());
+        AppUser saved = appUserRepository.save(appUser);
+        audit(saved.getId(), "OWN_PROFILE_UPDATED", "Phone and address updated by account owner");
+        return appUserMapper.toResponseDTO(saved);
     }
 
 
@@ -226,11 +245,11 @@ public class AppUserServiceImpl implements AppUserService {
         if (transactionRepository.existsByOperatorId(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because it is used as a transaction operator");
         }
-        if (transactionRepository.existsByCashierId(appUserId)) {
-            throw new BusinessRuleException("User cannot be deleted because it is used as a transaction cashier");
-        }
         if (saleRepository.existsByCashierId(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because it is used as a sale cashier");
+        }
+        if (salePaymentRepository.existsByCashierId(appUserId)) {
+            throw new BusinessRuleException("User cannot be deleted because it is used as a payment cashier");
         }
         if (stationRepository.existsByCreatedById(appUserId)) {
             throw new BusinessRuleException("User cannot be deleted because they created one or more stations");

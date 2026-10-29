@@ -32,7 +32,7 @@ public class NozzleCreateDTO {
     @Positive(message = "Pump id must be greater than zero")
     private Long pumpId;
 
-    @NotNull(message = "Grade id is required")
-    @Positive(message = "Grade id must be greater than zero")
-    private Long gradeId;
+    @NotNull(message = "Tank id is required")
+    @Positive(message = "Tank id must be greater than zero")
+    private Long tankId;
 }

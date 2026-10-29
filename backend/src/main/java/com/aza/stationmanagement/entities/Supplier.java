@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -19,13 +20,13 @@ public class Supplier {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "code")
+    @Column(name = "code", nullable = false, unique = true, length = 50)
     private String code;
 
     @Column(name = "name")
     private String name;
 
-    @Column(name = "company_name")
+    @Column(name = "company_name", nullable = false, length = 150)
     private String companyName;
 
     @Column(name = "contact_person")
@@ -38,13 +39,17 @@ public class Supplier {
     private String email;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "supplier_status")
+    @Column(name = "supplier_status", nullable = false)
     private SupplierStatus supplierStatus;
 
     @Embedded
     private Address address;
 
     //relation supplier et DeliveryReceipt
-    @OneToMany(mappedBy = "supplier",cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<DeliveryReceipt> deliveryReceipts;
+    @Column(name = "tax_identifier", length = 100)
+    private String taxIdentifier;
+    @Column(name = "notes", length = 500)
+    private String notes;
+    @OneToMany(mappedBy = "supplier")
+    private List<DeliveryReceipt> deliveryReceipts = new ArrayList<>();
 }

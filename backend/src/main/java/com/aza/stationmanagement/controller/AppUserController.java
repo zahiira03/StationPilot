@@ -3,6 +3,7 @@ package com.aza.stationmanagement.controller;
 import com.aza.stationmanagement.dto.appuser.AppUserCreateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordUpdateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserPasswordResetDTO;
+import com.aza.stationmanagement.dto.appuser.AppUserProfileUpdateDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserResponseDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserStatusRequestDTO;
 import com.aza.stationmanagement.dto.appuser.AppUserSummaryResponseDTO;
@@ -30,6 +31,20 @@ import java.util.List;
 public class AppUserController {
 
     private final AppUserService appUserService;
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<AppUserResponseDTO> findOwnProfile() {
+        return ResponseEntity.ok(appUserService.findOwnProfile());
+    }
+
+    @PatchMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<AppUserResponseDTO> updateOwnProfile(
+            @Valid @RequestBody AppUserProfileUpdateDTO requestDTO
+    ) {
+        return ResponseEntity.ok(appUserService.updateOwnProfile(requestDTO));
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")

@@ -1,0 +1,45 @@
+<div class="app-shell" [class.app-shell--menu-open]="menuOpen" [class.app-shell--admin]="hasRole('ADMIN')">
+  <button class="mobile-backdrop" type="button" aria-label="Fermer le menu" (click)="closeMenu()"></button>
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="sidebar__header">
+      <a class="brand" routerLink="/dashboard" (click)="closeMenu()">
+        <span class="brand__mark"><img src="/images/station-management-logo.png" alt="" /></span>
+        <span><strong>StationPilot</strong><small>{{ hasRole('ADMIN') ? 'Gestion simple. Performance réelle.' : 'Gestion de stations' }}</small></span>
+      </a>
+      <button class="icon-button sidebar__close" type="button" aria-label="Fermer le menu" (click)="closeMenu()"><svg lucideX size="20"></svg></button>
+    </div>
+    <nav class="navigation">
+      <section class="navigation__group">
+        <p>Navigation</p>
+        <a routerLink="/dashboard" routerLinkActive="navigation__link--active" [routerLinkActiveOptions]="{ exact: true }" class="navigation__link" (click)="closeMenu()"><svg lucideLayoutDashboard size="19"></svg><span>Tableau de bord</span></a>
+        @if (hasRole('ADMIN')) {
+          <a routerLink="/stations" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideBuilding2 size="19"></svg><span>Stations</span></a>
+          <a routerLink="/configuration" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideSettings size="19"></svg><span>Configuration</span></a>
+          <a routerLink="/boutique/produits" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucidePackage size="19"></svg><span>Produits boutique</span></a>
+          <a routerLink="/utilisateurs" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideUsers size="19"></svg><span>Employés</span></a>
+        }
+        @if (hasRole('ADMIN', 'OPERATOR')) {
+          <a routerLink="/operations/distributions" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideGauge size="19"></svg><span>Distribution carburant</span></a>
+        }
+        @if (hasRole('CASHIER')) {
+          <a routerLink="/caisse" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideReceiptText size="19"></svg><span>Caisse & encaissements</span></a>
+        }
+      </section>
+    </nav>
+    <div class="sidebar__footer"><button class="logout-button" type="button" (click)="logout()"><svg lucideLogOut size="18"></svg><span>Se déconnecter</span></button></div>
+  </aside>
+
+  <section class="workspace">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="icon-button menu-button" type="button" aria-label="Ouvrir le menu" (click)="toggleMenu()"><svg lucideMenu size="21"></svg></button>
+        <button class="station-context" type="button"><span><small>Contexte actif</small><strong>{{ stationLabel }}</strong></span></button>
+      </div>
+      <div class="topbar__actions">
+        <button class="icon-button" type="button" aria-label="Consulter les alertes" title="Alertes"><svg lucideBell size="19"></svg></button>
+        <div class="profile"><span class="profile__avatar">{{ initials }}</span><span class="profile__identity"><strong>{{ user?.username }}</strong><small>{{ roleLabel }}</small></span><svg lucideChevronDown size="17"></svg></div>
+      </div>
+    </header>
+    <main class="workspace__content"><router-outlet /></main>
+  </section>
+</div>

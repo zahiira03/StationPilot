@@ -7,6 +7,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -98,5 +99,55 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(body);
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ErrorResponse> handleInsufficientStock(InsufficientStockException ex) {
+        return error(HttpStatus.CONFLICT, "Insufficient Stock", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidSaleStateException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidSaleState(InvalidSaleStateException ex) {
+        return error(HttpStatus.CONFLICT, "Invalid Sale State", ex.getMessage());
+    }
+
+    @ExceptionHandler(CashRegisterSessionException.class)
+    public ResponseEntity<ErrorResponse> handleCashRegisterSession(CashRegisterSessionException ex) {
+        return error(HttpStatus.CONFLICT, "Cash Register Conflict", ex.getMessage());
+    }
+
+    @ExceptionHandler(PaymentProcessingException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentProcessing(PaymentProcessingException ex) {
+        return error(HttpStatus.UNPROCESSABLE_CONTENT, "Payment Rejected", ex.getMessage());
+    }
+
+    @ExceptionHandler(ProductImageStorageException.class)
+    public ResponseEntity<ErrorResponse> handleProductImageStorage(
+            ProductImageStorageException ex
+    ) {
+        return error(
+                HttpStatus.BAD_GATEWAY,
+                "Image Storage Unavailable",
+                "Le service de stockage des images est temporairement indisponible."
+        );
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+        return error(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "Payload Too Large",
+                "L'image dépasse la taille maximale autorisée de 2 Mo."
+        );
+    }
+
+    private ResponseEntity<ErrorResponse> error(HttpStatus status, String error, String message) {
+        ErrorResponse body = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(status.value())
+                .error(error)
+                .message(message)
+                .build();
+        return ResponseEntity.status(status).body(body);
     }
 }

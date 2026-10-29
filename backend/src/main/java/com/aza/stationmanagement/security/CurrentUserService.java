@@ -18,9 +18,20 @@ public class CurrentUserService {
     public Long stationId() { return requiredLongClaim("stationId"); }
 
     public boolean isAdmin() {
+        return hasRole("ADMIN");
+    }
+
+    public boolean hasRole(String role) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_" + role));
+    }
+
+    public void requireAnyRole(String... roles) {
+        for (String role : roles) {
+            if (hasRole(role)) return;
+        }
+        throw new AccessDeniedException("You are not authorized to perform this stock operation");
     }
 
     public void requireSameStation(Long targetStationId) {

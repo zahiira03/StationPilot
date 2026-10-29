@@ -30,6 +30,8 @@ public class Station {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_user_id")
     private AppUser createdBy;
+    @Column(name = "delivery_tolerance_percentage", nullable = false)
+    private double deliveryTolerancePercentage = 0.5;
 
     @OneToMany(mappedBy = "station", orphanRemoval = true)
     private List<Tank> tanks;

@@ -1,0 +1,50 @@
+<div class="cashier-shell">
+  <header class="cashier-header">
+    <a class="brand" routerLink="/caisse" aria-label="StationPilot - Caisse"><span class="brand__mark"><img src="/images/station-management-logo.png" alt="" /></span><strong>StationPilot</strong></a>
+    <div class="station-context"><span>Station {{ user?.stationId ?? '—' }}</span><svg lucideChevronDown size="14"></svg></div>
+    <span class="register-status" [class.register-status--open]="session"><i></i>{{ session ? 'Caisse ouverte' : 'Caisse fermée' }}</span>
+    <div class="header-actions">
+      <button class="header-icon" type="button" aria-label="Notifications" title="Notifications indisponibles"><svg lucideBell size="17"></svg></button>
+      <div class="profile-zone">
+        <button #profileTrigger class="profile-trigger" type="button" [attr.aria-expanded]="menuOpen" aria-haspopup="menu" (click)="toggleMenu()"><span class="avatar">{{ initials }}</span><span><strong>{{ user?.username }}</strong><small>Caissier</small></span><svg lucideChevronDown size="15"></svg></button>
+        @if (menuOpen) {
+          <div class="profile-menu" role="menu">
+            <div class="profile-menu__identity"><span class="avatar avatar--large">{{ initials }}</span><span><strong>{{ user?.username }}</strong><small>Caissier</small><small>Station {{ user?.stationId ?? '—' }}</small></span></div>
+            <button role="menuitem" type="button" (click)="showProfile()"><svg lucideUserRound size="17"></svg>Modifier mes informations</button>
+            <a role="menuitem" routerLink="/change-password" (click)="closeMenu()"><svg lucideShieldCheck size="17"></svg>Changer mon mot de passe</a>
+            <button role="menuitem" type="button" disabled title="Fonction bientôt disponible"><svg lucideMonitorCog size="17"></svg>Préférences d’affichage <small>Bientôt</small></button>
+            <div class="menu-separator"></div>
+            <button role="menuitem" type="button" disabled title="Fonction bientôt disponible"><svg lucideCircleHelp size="17"></svg>Aide <small>Bientôt</small></button>
+            <button role="menuitem" type="button" disabled title="Fonction bientôt disponible"><svg lucideInfo size="17"></svg>À propos <small>Bientôt</small></button>
+            <div class="menu-separator"></div>
+            <button class="logout" role="menuitem" type="button" (click)="logout()"><svg lucideLogOut size="17"></svg>Se déconnecter</button>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+  <main class="cashier-content"><router-outlet /></main>
+</div>
+
+@if (profileOpen) {
+  <div class="modal-backdrop" role="presentation" (click)="profileOpen=false">
+    <section class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" (click)="$event.stopPropagation()">
+      <header><div><h2 id="profile-title">Mes informations</h2><p>Consultez votre compte et mettez à jour vos coordonnées.</p></div><button type="button" aria-label="Fermer" (click)="profileOpen=false"><svg lucideX size="19"></svg></button></header>
+      @if (profileLoading) { <p class="profile-state" role="status">Chargement de vos informations…</p> }
+      @else if (profileError && !profile) { <div class="profile-load-error" role="alert"><p>{{ profileError }}</p><button type="button" (click)="loadProfile()">Réessayer</button></div> }
+      @else {
+        <div class="profile-card"><span class="avatar avatar--large">{{ initials }}</span><div><strong>{{ profile?.firstName }} {{ profile?.lastName }}</strong><span>{{ profile?.role === 'CASHIER' ? 'Caissier' : profile?.role }} · {{ profile?.stationName || ('Station ' + (user?.stationId ?? '—')) }}</span></div></div>
+        <dl><div><dt>Nom d’utilisateur</dt><dd>{{ profile?.username || user?.username }}</dd></div><div><dt>E-mail</dt><dd>{{ profile?.email || '—' }}</dd></div><div><dt>Rôle</dt><dd>{{ profile?.role === 'CASHIER' ? 'Caissier' : profile?.role }}</dd></div></dl>
+        <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+          <label><span>Numéro de téléphone</span><input type="tel" autocomplete="tel" placeholder="0612345678" formControlName="phone" /></label>
+          @if (profileForm.controls.phone.touched && profileForm.controls.phone.invalid) { <small>Utilisez 8 à 15 chiffres, avec éventuellement « + » au début.</small> }
+          <label><span>Adresse</span><input type="text" autocomplete="street-address" placeholder="Rue et quartier" formControlName="street" /></label>
+          <div class="profile-form__row"><label><span>Ville</span><input type="text" autocomplete="address-level2" formControlName="city" /></label><label><span>Pays</span><input type="text" autocomplete="country-name" formControlName="country" /></label></div>
+          @if (profileError) { <p class="profile-message profile-message--error" role="alert">{{ profileError }}</p> }
+          @if (profileSuccess) { <p class="profile-message profile-message--success" role="status">{{ profileSuccess }}</p> }
+          <footer><button class="secondary-button" type="button" (click)="profileOpen=false">Annuler</button><button type="submit" [disabled]="profileSaving || profileForm.invalid">{{ profileSaving ? 'Enregistrement…' : 'Enregistrer' }}</button></footer>
+        </form>
+      }
+    </section>
+  </div>
+}

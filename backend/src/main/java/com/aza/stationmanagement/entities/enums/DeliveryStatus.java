@@ -1,5 +1,5 @@
 package com.aza.stationmanagement.entities.enums;
 
 public enum DeliveryStatus {
-    IN_PROGRESS, COMPLETED
+    DRAFT, IN_RECEPTION, PENDING_VALIDATION, VALIDATED, REJECTED, CANCELLED
 }

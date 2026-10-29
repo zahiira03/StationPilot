@@ -1,5 +1,5 @@
 package com.aza.stationmanagement.entities.enums;
 
 public enum AlertStatus {
-    OPEN, RESOLVED
+    OPEN, ACKNOWLEDGED, RESOLVED
 }

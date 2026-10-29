@@ -5,6 +5,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,5 +25,7 @@ public class StationCreateDTO {
     @NotNull(message = "Address is required")
     @Valid
     private Address address;
+    @DecimalMin("0.0") @DecimalMax("100.0")
+    private Double deliveryTolerancePercentage = 0.5;
 
 }

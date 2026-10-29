@@ -1,0 +1,56 @@
+<main class="nozzle-page">
+  <header class="page-header">
+    <div>
+      <p>Configuration de la pompe</p>
+      <h1>Nozzles</h1>
+      <span>Gérez les pistolets et leurs statuts.</span>
+    </div>
+    <div class="header-actions">
+      @if (stationId !== null && pumpId !== null) {
+        <a class="create" [routerLink]="[
+          '/stations', stationId, 'pumps', pumpId, 'nozzles', 'new'
+        ]">Créer un nozzle</a>
+        <a [routerLink]="['/stations', stationId, 'pumps']">Retour</a>
+      }
+    </div>
+  </header>
+
+  @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+  @if (isLoading) {
+    <p class="state">Chargement...</p>
+  } @else if (nozzles.length === 0) {
+    <p class="state">Cette pompe ne possède aucun nozzle.</p>
+  } @else {
+    <section class="nozzle-grid">
+      @for (nozzle of nozzles; track nozzle.id) {
+        <article class="nozzle-card">
+          <div class="identity">
+            <span>{{ nozzle.code }}</span>
+            <div>
+              <h2>{{ nozzle.gradeName }}</h2>
+              <p>Débit : {{ nozzle.flowRate }} L/min</p>
+            </div>
+          </div>
+          <div class="actions">
+            <select [value]="nozzle.nozzleStatus"
+              [disabled]="processingNozzleId === nozzle.id"
+              (change)="changeStatus(nozzle, $event)">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabel(status) }}</option>
+              }
+            </select>
+            @if (stationId !== null && pumpId !== null) {
+              <a [routerLink]="[
+                '/stations', stationId, 'pumps', pumpId,
+                'nozzles', nozzle.id, 'edit'
+              ]">Modifier</a>
+            }
+            <button type="button"
+              [disabled]="processingNozzleId === nozzle.id"
+              (click)="deleteNozzle(nozzle)">Supprimer</button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</main>

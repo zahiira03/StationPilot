@@ -23,4 +23,5 @@ public class StationResponseDTO {
     private int userCount;
 
     private Long createdByUserId;
+    private double deliveryTolerancePercentage;
 }
