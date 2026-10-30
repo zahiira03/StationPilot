@@ -50,3 +50,23 @@ Tests cover rotation/replay persistence, version revocation, logout, failure cou
 `/initialisation` is linked from the login page. It creates a station and its first administrator through the existing protected bootstrap API. The authorization key is entered manually, sent only in `X-Bootstrap-Key`, never saved in browser storage, and cleared after each attempt. Password confirmation and the same strength policy as the backend are required. The backend must have `app.bootstrap.admin-key` configured externally; the form does not enable bootstrap by itself.
 
 Administrators and operators use `/approvisionnement/releves` and `/approvisionnement/alertes`. Measurements display optional temperature (degrees Celsius) and water volume (litres). The form rejects water volume exceeding measured stock. Alerts display their type, observed/reference values, unit, source reading, severity and status. Manual resolution is available for stock discrepancies, temperature and water anomalies; high severity remains restricted to administrators. Stock-level alerts retain automatic resolution behavior.
+
+## Configuring delivery transports
+
+The `notifications` profile supplies an environment-based SMTP/Textbelt configuration. Add it to the existing application profile (for example `SPRING_PROFILES_ACTIVE=rapport,notifications`). It does not enable outgoing messages automatically.
+
+| Environment variable | Purpose |
+|---|---|
+| `NOTIFICATIONS_EMAIL_ENABLED` | Set `true` only when SMTP and actual recipients have been configured |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP host and port |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP credentials, supplied externally |
+| `MAIL_FROM` | Sender address; defaults to the SMTP username |
+| `SMTP_AUTH`, `SMTP_STARTTLS` | Authentication/TLS settings; both default to `true` in this profile |
+| `NOTIFICATIONS_SMS_ENABLED` | Set `true` only with a configured SMS account and recipients |
+| `TEXTBELT_API_KEY` | Textbelt key, supplied externally |
+
+Without this profile, the existing `spring.mail.*` properties remain supported. The sender falls back to `spring.mail.username`. The legacy SMS property `app.sms.textbelt-key` is also accepted when `app.notifications.textbelt-key` is absent. For a local SMTP test sink, disable SMTP authentication and STARTTLS explicitly; do not use that setup for an external production server.
+
+Delivery is implemented by separate `EmailService` and `SmsService` transports, invoked by the persisted outbox worker. SMTP exceptions and rejected/malformed Textbelt responses do not mark a delivery successful. Textbelt's `success` field must be an actual JSON boolean, not a matching string or a nested field.
+
+`NotificationTransportIntegrationTest` runs actual SMTP and HTTP exchanges against loopback servers on ephemeral ports. It checks UTF-8 mail content, form encoding, provider rejection, malformed JSON and missing credentials. These tests do not contact any external messaging service and do not prove inbox delivery or mobile reception for a real account.
