@@ -94,6 +94,8 @@ class AlertLifecycleServiceTest {
         verify(repository,times(4)).save(capture.capture());
         assertTrue(capture.getAllValues().stream().anyMatch(a->a.getAlertType()==AlertType.TEMPERATURE_ANOMALY && a.getUnit()==Unit.CELSIUS));
         assertTrue(capture.getAllValues().stream().anyMatch(a->a.getAlertType()==AlertType.WATER_CONTAMINATION && a.getUnit()==Unit.PERCENTAGE));
+        assertTrue(capture.getAllValues().stream().anyMatch(a->a.getTitle().equals("Température anormale")));
+        assertTrue(capture.getAllValues().stream().noneMatch(a->a.getTitle().contains("Ã")));
         verify(events,times(2)).publishEvent(any(com.aza.stationmanagement.notification.AlertRaised.class));
     }
     @Test void doesNotRepeatNotificationForUnchangedActiveAlert() {

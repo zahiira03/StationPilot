@@ -4,6 +4,7 @@ import { authGuard } from './core/auth/auth.guard';
 import { dashboardGuard, roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
+  {path:'initialisation',loadComponent:()=>import('./features/bootstrap/bootstrap').then(c=>c.Bootstrap)},
   {
     path: 'login',
     loadComponent: () =>
@@ -55,6 +56,18 @@ export const routes: Routes = [
         (component) => component.AdminLayout
       ),
     children: [
+      ...([
+        ['fournisseurs', 'suppliers', ['ADMIN', 'OPERATOR']],
+        ['receptions', 'receipts', ['ADMIN', 'OPERATOR']],
+        ['mouvements', 'movements', ['ADMIN']],
+        ['releves', 'measures', ['ADMIN', 'OPERATOR']],
+        ['alertes', 'alerts', ['ADMIN', 'OPERATOR']]
+      ] as const).map(([path, section, roles]) => ({
+        path: `approvisionnement/${path}`,
+        canActivate: [roleGuard],
+        data: { section, roles: [...roles] },
+        loadComponent: () => import('./features/supply/supply').then(component => component.Supply)
+      })),
       {path:'audit',canActivate:[roleGuard],data:{roles:['ADMIN']},loadComponent:()=>import('./features/audit/audit').then(c=>c.Audit)},
       {
         path: 'configuration',

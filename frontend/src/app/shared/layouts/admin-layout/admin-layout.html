@@ -21,7 +21,14 @@
           <a routerLink="/audit" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideReceiptText size="19"></svg><span>Journal administratif</span></a>
         }
         @if (hasRole('ADMIN', 'OPERATOR')) {
+          <a routerLink="/approvisionnement/fournisseurs" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideBuilding2 size="19"></svg><span>Fournisseurs</span></a>
+          <a routerLink="/approvisionnement/receptions" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucidePackage size="19"></svg><span>Réceptions carburant</span></a>
+          <a routerLink="/approvisionnement/releves" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideGauge size="19"></svg><span>Relevés des cuves</span></a>
+          <a routerLink="/approvisionnement/alertes" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideBell size="19"></svg><span>Alertes</span></a>
           <a routerLink="/operations/distributions" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideGauge size="19"></svg><span>Distribution carburant</span></a>
+        }
+        @if (hasRole('ADMIN')) {
+          <a routerLink="/approvisionnement/mouvements" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucidePackage size="19"></svg><span>Mouvements de stock</span></a>
         }
         @if (hasRole('CASHIER')) {
           <a routerLink="/caisse" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideReceiptText size="19"></svg><span>Caisse & encaissements</span></a>

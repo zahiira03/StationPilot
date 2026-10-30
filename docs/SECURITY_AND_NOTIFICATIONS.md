@@ -44,3 +44,9 @@ Account mutations, supplier mutations, reception commands and bootstrap write me
 ## Validation
 
 Tests cover rotation/replay persistence, version revocation, logout, failure counters, bootstrap ownership, password policy, anomaly units, duplicate notification suppression, disabled transports, mocked delivery successes/failures, and frontend concurrent refresh. PostgreSQL smoke checks also exercise migrations, cookie flags, Origin rejection, station isolation and authenticated SSE delivery. External email/SMS delivery requires a separately configured environment.
+
+## User interfaces
+
+`/initialisation` is linked from the login page. It creates a station and its first administrator through the existing protected bootstrap API. The authorization key is entered manually, sent only in `X-Bootstrap-Key`, never saved in browser storage, and cleared after each attempt. Password confirmation and the same strength policy as the backend are required. The backend must have `app.bootstrap.admin-key` configured externally; the form does not enable bootstrap by itself.
+
+Administrators and operators use `/approvisionnement/releves` and `/approvisionnement/alertes`. Measurements display optional temperature (degrees Celsius) and water volume (litres). The form rejects water volume exceeding measured stock. Alerts display their type, observed/reference values, unit, source reading, severity and status. Manual resolution is available for stock discrepancies, temperature and water anomalies; high severity remains restricted to administrators. Stock-level alerts retain automatic resolution behavior.

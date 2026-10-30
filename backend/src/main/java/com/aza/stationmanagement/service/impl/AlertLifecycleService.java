@@ -31,7 +31,7 @@ public class AlertLifecycleService {
         if(temperature!=null && (temperature<minimumTemperature || temperature>maximumTemperature)) {
             double expected=temperature<minimumTemperature?minimumTemperature:maximumTemperature;
             Alert alert=upsert(tank,AlertType.TEMPERATURE_ANOMALY,Math.abs(temperature-expected)>10?AlertSeverity.HIGH:AlertSeverity.MEDIUM,
-                temperature,expected,"TempÃ©rature anormale","TempÃ©rature hors plage dans la cuve "+tank.getCode()+" : "+temperature+" Â°C.");
+                temperature,expected,"Température anormale","Température hors plage dans la cuve "+tank.getCode()+" : "+temperature+" °C.");
             alert.setUnit(Unit.CELSIUS);alert.setSourceMeasure(measure);alertRepository.save(alert);
         }
         Double water=measure.getWaterLevel();
@@ -39,7 +39,7 @@ public class AlertLifecycleService {
             double percent=100*water/measure.getMeasuredStock();
             if(percent>maximumWaterPercent) {
                 Alert alert=upsert(tank,AlertType.WATER_CONTAMINATION,AlertSeverity.HIGH,percent,maximumWaterPercent,
-                    "PrÃ©sence d'eau anormale","Eau dÃ©tectÃ©e dans la cuve "+tank.getCode()+" : "+Math.round(percent*100)/100.0+" %.");
+                    "Présence d'eau anormale","Eau détectée dans la cuve "+tank.getCode()+" : "+Math.round(percent*100)/100.0+" %.");
                 alert.setUnit(Unit.PERCENTAGE);alert.setSourceMeasure(measure);alertRepository.save(alert);
             }
         }
@@ -53,7 +53,7 @@ public class AlertLifecycleService {
                     if (alert.getAlertType() != requiredType) {
                         alert.setAlertStatus(AlertStatus.RESOLVED);
                         alert.setResolvedAt(LocalDateTime.now());
-                        alert.setResolutionComment("RÃƒÂ©solution automatique : changement du niveau de stock");
+                        alert.setResolutionComment("Résolution automatique : changement du niveau de stock");
                         alertRepository.save(alert);
                     }
                 });
@@ -73,8 +73,8 @@ public class AlertLifecycleService {
         AlertSeverity severity = absoluteDifference > 2 * tank.getAllowedDifferenceThreshold()
                 ? AlertSeverity.HIGH : AlertSeverity.MEDIUM;
         Alert alert = upsert(tank, AlertType.STOCK_DISCREPANCY, severity, measured, theoretical,
-                "Ãƒâ€°cart de stock dÃƒÂ©tectÃƒÂ©",
-                "La cuve " + tank.getCode() + " prÃƒÂ©sente un ÃƒÂ©cart de " + difference + " L entre le stock mesurÃƒÂ© et thÃƒÂ©orique.");
+                "Écart de stock détecté",
+                "La cuve " + tank.getCode() + " présente un écart de " + difference + " L entre le stock mesuré et théorique.");
         alert.setSourceMeasure(measure);
         return alertRepository.save(alert);
     }

@@ -1,0 +1,102 @@
+<section class="supply-page">
+  <header class="page-heading"><div><span class="eyebrow">Approvisionnement & suivi</span><h1>{{ titles[section] }}</h1><p>Suivez vos livraisons, vos cuves et les écarts de stock.</p></div>
+    <button type="button" (click)="load()" [disabled]="loading || saving">Actualiser</button>
+  </header>
+  @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+  @if (success) { <p class="notice success" role="status">{{ success }}</p> }
+  <div class="toolbar">
+    @if (section !== 'suppliers') {
+      @if (admin) { <label>Station<select [value]="stationId" [disabled]="saving || loading" (change)="changeStation(+$any($event.target).value)">@for (station of stations; track station.id) { <option [value]="station.id">{{ station.name }}</option> }</select></label> }
+      @if (section === 'measures' || section === 'movements') { <label>Cuve<select [value]="tankId" [disabled]="saving || loading" (change)="changeTank(+$any($event.target).value)">@if (section === 'movements') { <option value="0">Tous les mouvements (cuves et boutique)</option> } @for (tank of tanks; track tank.id) { <option [value]="tank.id">{{ tank.code }} — {{ tank.gradeName }}</option> }</select></label> }
+    }
+    @if (section === 'suppliers' && admin) { <button class="primary" (click)="supplierForm()" [disabled]="saving">+ Fournisseur</button> }
+    @if (section === 'receipts' && admin) { <button class="primary" (click)="newReceipt()" [disabled]="!stationId || saving || loading">+ Réception</button> }
+    @if (section === 'measures') { <button class="primary" (click)="newMeasure()" [disabled]="!tankId || saving || loading">+ Relevé</button> }
+  </div>
+  @if (section !== 'suppliers' && !stationId) { <p class="empty">Aucune station disponible pour votre compte.</p> }
+  @else if (section === 'measures' && !tankId) { <p class="empty">Aucune cuve disponible. Configurez d’abord les cuves de cette station.</p> }
+  @else if (loading) { <p class="empty" role="status">Chargement…</p> }
+  @else if (!error) {
+    <div class="table-wrap">
+      @switch (section) {
+        @case ('suppliers') {
+          <table><thead><tr><th>Code / société</th><th>Contact</th><th>Coordonnées</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+            @for (supplier of suppliers; track supplier.id) { <tr><td><strong>{{ supplier.companyName }}</strong><small>{{ supplier.code }}</small></td><td>{{ supplier.contactPerson || '—' }}</td><td>{{ supplier.email || '—' }}<small>{{ supplier.phone }}</small></td><td><span class="badge">{{ label(supplier.supplierStatus) }}</span></td><td class="actions">@if (admin) { <button (click)="supplierForm(supplier)">Modifier</button><button (click)="supplierStatus(supplier)">Changer le statut</button> }</td></tr> }
+            @empty { <tr><td colspan="5" class="empty">Aucun fournisseur enregistré.</td></tr> }
+          </tbody></table>
+        }
+        @case ('receipts') {
+          <table><thead><tr><th>Réception</th><th>Fournisseur / bon</th><th>Camion</th><th>Statut</th><th></th></tr></thead><tbody>
+            @for (receipt of receipts; track receipt.id) { <tr><td><strong>{{ receipt.code }}</strong><small>{{ receipt.createdAt | date:'dd/MM/yyyy HH:mm' }}</small></td><td>{{ receipt.supplierName }}<small>{{ receipt.supplierDeliveryNote }}</small></td><td>{{ receipt.truckPlateNumber }}</td><td><span class="badge">{{ label(receipt.deliveryStatus) }}</span></td><td><button (click)="selected=receipt" [disabled]="saving">Ouvrir</button></td></tr> }
+            @empty { <tr><td colspan="5" class="empty">Aucune réception enregistrée.</td></tr> }
+          </tbody></table>
+        }
+        @case ('movements') {
+          <table><thead><tr><th>Date</th><th>Équipement / produit</th><th>Opération</th><th>Quantité</th><th>Stock avant → après</th><th>Référence / motif</th></tr></thead><tbody>
+            @for (movement of movements; track movement.id) { <tr><td>{{ movement.createdAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ movement.tankId ? 'Cuve n°' + movement.tankId : 'Produit n°' + movement.shopItemId }}</td><td>{{ label(movement.movementType) }}</td><td>{{ movement.quantity | number:'1.0-3' }} {{ movement.tankId ? 'L' : 'unités' }}</td><td>{{ movement.stockBefore | number:'1.0-3' }} → {{ movement.stockAfter | number:'1.0-3' }}</td><td>{{ movement.reference || '—' }}<small>{{ movement.reason }}</small></td></tr> }
+            @empty { <tr><td colspan="6" class="empty">Aucun mouvement de stock.</td></tr> }
+          </tbody></table>
+        }
+        @case ('measures') {
+          <table><thead><tr><th>Relevé / date</th><th>Mesuré (L)</th><th>Théorique (L)</th><th>Écart (L)</th><th>Température (°C)</th><th>Eau (L)</th><th>Statut / remarque</th><th></th></tr></thead><tbody>
+            @for (measure of measures; track measure.id) { <tr><td><strong>N° {{ measure.id }}</strong><small>{{ measure.measuredAt | date:'dd/MM/yyyy HH:mm:ss' }}</small></td><td>{{ measure.measuredStock | number:'1.0-3' }}</td><td>{{ measure.theoreticalStock | number:'1.0-3' }}</td><td>{{ measure.difference | number:'1.0-3' }}</td><td>{{ measure.temperature == null ? '—' : (measure.temperature | number:'1.0-2') }}</td><td>{{ measure.waterLevel == null ? '—' : (measure.waterLevel | number:'1.0-3') }}</td><td>{{ label(measure.measureStatus) }}<small>{{ measure.remark }}</small><small>{{ measure.invalidationReason }}</small></td><td>@if (admin && measure.measureStatus === 'VALID') { <button (click)="invalidate(measure)">Invalider</button> }</td></tr> }
+            @empty { <tr><td colspan="8" class="empty">Aucun relevé pour cette cuve.</td></tr> }
+          </tbody></table>
+        }
+        @case ('alerts') {
+          <table><thead><tr><th>Alerte</th><th>Cuve / gravité</th><th>Suivi</th><th>Actions</th></tr></thead><tbody>
+            @for (alert of alerts; track alert.id) { <tr><td><strong>{{ alert.title }}</strong><span class="badge">{{ label(alert.alertType) }}</span><small>{{ alert.createdAt | date:'dd/MM/yyyy HH:mm' }}</small><p>{{ alert.message }}</p>@if(alert.observedValue != null && alert.expectedValue != null){<small>Valeur observée : {{alert.observedValue | number:'1.0-2'}} {{label(alert.unit || '')}} · Référence : {{alert.expectedValue | number:'1.0-2'}} {{label(alert.unit || '')}}</small>}@if(alert.sourceMeasureId){<small>Relevé source n° {{alert.sourceMeasureId}}</small>}</td><td>{{ alert.tankCode }}<small class="severity" [class.severity-high]="alert.alertSeverity === 'HIGH'">Gravité : {{ label(alert.alertSeverity) }}</small></td><td><span class="badge">{{ label(alert.alertStatus) }}</span><p>{{ alert.investigationNote }}</p><small>{{ alert.resolutionComment }}</small></td><td class="actions">@if (alert.alertStatus !== 'RESOLVED') {
+              @if (alert.alertStatus === 'OPEN') { <button (click)="alertAction(alert,'acknowledge')">Prendre en charge</button> }
+              <button (click)="alertAction(alert,'investigation')">Investigation</button>
+              @if (canResolve(alert)) { <button (click)="alertAction(alert,'resolve')">Résoudre</button> }
+              @else { <small>{{ isManualAnomaly(alert) ? 'Résolution réservée à l’administrateur.' : 'Résolution automatique après rétablissement du stock.' }}</small> }
+            }</td></tr> }
+            @empty { <tr><td colspan="4" class="empty">Aucune alerte.</td></tr> }
+          </tbody></table>
+        }
+      }
+    </div>
+    @if (section !== 'suppliers' && totalPages > 0) { <div class="pagination"><span>{{ totalElements }} résultats — page {{ page + 1 }} / {{ totalPages }}</span><button (click)="navigatePage(-1)" [disabled]="page === 0 || saving">Précédent</button><button (click)="navigatePage(1)" [disabled]="page + 1 >= totalPages || saving">Suivant</button></div> }
+  }
+  @if (selected; as receipt) {
+    <article class="receipt-detail"><header><div><h2>{{ receipt.code }} — {{ label(receipt.deliveryStatus) }}</h2><p>{{ receipt.supplierName }} · Bon {{ receipt.supplierDeliveryNote }}</p></div><button (click)="selected=null" [disabled]="saving">Fermer le détail</button></header>
+      <p>Le stock est crédité après validation administrative. Les relevés avant et après doivent être valides et concerner la même cuve.</p>
+      <div class="actions">
+        @if (receipt.deliveryStatus === 'DRAFT') { <button (click)="addLine(receipt)">+ Cuve</button><button [disabled]="!receipt.receptionDetails.length" (click)="receiptAction(receipt,'start')">Démarrer</button>@if (admin) { <button (click)="receiptAction(receipt,'cancel')">Annuler</button> } }
+        @if (receipt.deliveryStatus === 'IN_RECEPTION') { <button (click)="receiptAction(receipt,'submit')" [disabled]="!readyToSubmit(receipt)">Soumettre à validation</button> }
+        @if (receipt.deliveryStatus === 'IN_RECEPTION' || receipt.deliveryStatus === 'PENDING_VALIDATION') { <button (click)="receiptAction(receipt,'issue')">Signaler un incident</button> }
+        @if (admin && receipt.deliveryStatus === 'PENDING_VALIDATION') { <button class="primary" (click)="receiptAction(receipt,'validate')">Valider et intégrer au stock</button> }
+        @if (admin && ['DRAFT','IN_RECEPTION','PENDING_VALIDATION'].includes(receipt.deliveryStatus)) { <button (click)="receiptAction(receipt,'reject')">Rejeter</button> }
+      </div>
+      @if (receipt.issueReport) { <p class="notice error">Incident : {{ receipt.issueReport }}</p> }
+      @if (receipt.decisionReason) { <p>Décision : {{ receipt.decisionReason }}</p> }
+      <div class="table-wrap"><table><thead><tr><th>Cuve / carburant</th><th>Bon (L)</th><th>Mesuré (L)</th><th>Écart</th><th>Statut</th><th></th></tr></thead><tbody>
+        @for (detail of receipt.receptionDetails; track detail.id) { <tr><td>{{ detail.tankCode }}<small>{{ detail.gradeName }}</small></td><td>{{ detail.documentQuantity | number:'1.0-3' }}</td><td>{{ detail.measuredQuantity === null ? '—' : (detail.measuredQuantity | number:'1.0-3') }}</td><td>{{ detail.differencePercentage === null ? '—' : (detail.differencePercentage | number:'1.0-2') + ' %' }}@if (detail.withinTolerance === false) { <small class="error-text">Hors tolérance : incident requis.</small> }</td><td>{{ label(detail.detailStatus) }}</td><td>@if (receipt.deliveryStatus === 'DRAFT') { <button (click)="receiptAction(receipt,'remove',detail.id)">Retirer</button> }@if (receipt.deliveryStatus === 'IN_RECEPTION') { <button (click)="completeLine(receipt,detail)">{{ detail.detailStatus === 'COMPLETED' ? 'Revoir les relevés' : 'Renseigner les relevés' }}</button> }</td></tr> }
+        @empty { <tr><td colspan="6" class="empty">Ajoutez une cuve avant de démarrer.</td></tr> }
+      </tbody></table></div>
+    </article>
+  }
+</section>
+@if (panelTitle) {
+  <div class="modal-backdrop"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="supply-dialog-title"><header><h2 id="supply-dialog-title">{{ panelTitle }}</h2><button type="button" aria-label="Fermer" (click)="closePanel()" [disabled]="saving">×</button></header>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (formError) { <p class="notice error" role="alert">{{ formError }}</p> }
+      @if (!fields.length) { <p>Confirmez cette action pour continuer.</p> }
+      @if (form.controls['beforeMeasureId']) { <p>Créez les relevés avant et après déchargement dans « Relevés des cuves », puis sélectionnez-les ici.</p> }
+      @if(form.controls['temperature']){<p>La température est exprimée en °C et l’eau en litres. Ces valeurs sont facultatives ; leur saisie permet de détecter les anomalies configurées.</p>}
+      @if(form.hasError('invalidEnvironmentalMeasure')){<p class="notice error" role="alert">Les mesures doivent être des nombres valides. Le volume d’eau ne peut pas dépasser le stock mesuré.</p>}
+      @if (form.hasError('invalidMeasures')) { <p class="notice error" role="alert">Le relevé après déchargement doit être plus récent et indiquer un volume supérieur au relevé avant.</p> }
+      @if (form.hasError('incompleteAddress')) { <p class="notice error" role="alert">Pour renseigner une adresse, complétez la rue, la ville et le pays.</p> }
+      @for (field of fields; track field.key) {
+        <label [for]="'supply-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+        @switch (field.type) {
+          @case ('select') { <select [id]="'supply-' + field.key" [formControlName]="field.key"><option [ngValue]="null">Choisir…</option>@for (option of field.options; track option.value) { <option [ngValue]="option.value">{{ option.label }}</option> }</select>@if (!field.options?.length) { <small>Aucun choix disponible. Créez d’abord les éléments nécessaires.</small> } }
+          @case ('textarea') { <textarea [id]="'supply-' + field.key" [formControlName]="field.key" [attr.maxlength]="field.max" rows="3"></textarea> }
+          @default { <input [id]="'supply-' + field.key" [type]="field.type || 'text'" [formControlName]="field.key" [attr.maxlength]="field.max" [attr.min]="field.min" [attr.step]="field.type === 'number' ? 'any' : null" /> }
+        }
+        @if (form.controls[field.key].touched && form.controls[field.key].invalid) { <small class="error-text">Vérifiez ce champ.</small> }
+      }
+      <footer><button type="button" (click)="closePanel()" [disabled]="saving">Annuler</button><button type="submit" class="primary" [disabled]="saving || form.invalid">{{ saving ? 'Enregistrement…' : 'Confirmer' }}</button></footer>
+    </form>
+  </section></div>
+}

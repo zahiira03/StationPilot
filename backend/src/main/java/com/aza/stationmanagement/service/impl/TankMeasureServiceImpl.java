@@ -116,7 +116,7 @@ public class TankMeasureServiceImpl implements TankMeasureService {
         alert.setAlertStatus(AlertStatus.RESOLVED);
         alert.setResolvedAt(LocalDateTime.now());
         alert.setResolvedBy(user);
-        alert.setResolutionComment("RÃ©solution automatique : mesure source invalidÃ©e");
+        alert.setResolutionComment("Résolution automatique : mesure source invalidée");
         alertRepository.save(alert);
     }
 

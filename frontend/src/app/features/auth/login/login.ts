@@ -8,7 +8,7 @@ import {
 } from '@angular/forms';
 import {
   ActivatedRoute,
-  Router
+  Router, RouterLink
 } from '@angular/router';
 import { finalize } from 'rxjs';
 import { LucideArrowRight, LucideLock, LucideShieldCheck, LucideUser } from '@lucide/angular';
@@ -18,7 +18,7 @@ import { AuthService } from '../services/auth';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, LucideArrowRight, LucideLock, LucideShieldCheck, LucideUser],
+  imports: [RouterLink, ReactiveFormsModule, LucideArrowRight, LucideLock, LucideShieldCheck, LucideUser],
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })
