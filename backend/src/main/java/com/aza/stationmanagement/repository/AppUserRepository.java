@@ -12,6 +12,12 @@ import org.springframework.data.jpa.repository.Query;
 
 @Repository
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from AppUser u where u.username=:username")
+    Optional<AppUser> lockByUsername(String username);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from AppUser u where u.id=:id")
+    Optional<AppUser> lockById(Long id);
     boolean existsByStationId(Long stationId);
     boolean existsByCode(String code);
     boolean existsByCodeAndIdNot(String code, Long id);

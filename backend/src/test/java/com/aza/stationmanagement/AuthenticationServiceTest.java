@@ -24,6 +24,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AuthenticationServiceTest {
+    @org.mockito.Mock com.aza.stationmanagement.security.LoginAttemptService loginAttempts;
     @Mock AuthenticationManager authenticationManager;
     @Mock JwtService jwtService;
     @Mock Authentication authentication;

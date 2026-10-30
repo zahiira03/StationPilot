@@ -1,41 +1,18 @@
 import { inject } from '@angular/core';
-import {
-  HttpErrorResponse,
-  HttpInterceptorFn
-} from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
-
+import { catchError, switchMap, throwError } from 'rxjs';
 import { TokenStorageService } from './token-storage';
-
-export const authInterceptor: HttpInterceptorFn = (
-  request,
-  next
-) => {
-  const tokenStorage = inject(TokenStorageService);
-  const router = inject(Router);
-  const token = tokenStorage.getToken();
-
-  const isBackendRequest = request.url.startsWith('/api/');
-
-  if (!token || !isBackendRequest) {
-    return next(request);
-  }
-
-  const authenticatedRequest = request.clone({
-    setHeaders: {
-      Authorization: `Bearer ${token}`
-    }
-  });
-
-  return next(authenticatedRequest).pipe(
-    catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
-        tokenStorage.clear();
-        void router.navigate(['/login']);
-      }
-
-      return throwError(() => error);
-    })
-  );
+import { AuthService } from '../../features/auth/services/auth';
+export const authInterceptor: HttpInterceptorFn = (request,next) => {
+ const storage=inject(TokenStorageService),auth=inject(AuthService),router=inject(Router);
+ if(!request.url.startsWith('/api/') || request.url.startsWith('/api/auth/'))return next(request);
+ const authenticated=()=>request.clone({setHeaders:{Authorization:`Bearer ${storage.getToken()}`}});
+ const failed=(error:unknown)=>{storage.clear();void router.navigate(['/login']);return throwError(()=>error);};
+ if(!storage.getToken() && storage.hasSession())return auth.refresh().pipe(catchError(failed),switchMap(()=>next(authenticated())));
+ if(!storage.getToken())return next(request);
+ return next(authenticated()).pipe(catchError(error=>{
+  if(!(error instanceof HttpErrorResponse) || error.status!==401)return throwError(()=>error);
+  return auth.refresh().pipe(catchError(failed),switchMap(()=>next(authenticated())));
+ }));
 };

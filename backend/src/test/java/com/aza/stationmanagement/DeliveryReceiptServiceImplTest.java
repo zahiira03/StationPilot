@@ -18,6 +18,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class DeliveryReceiptServiceImplTest {
+    @org.mockito.Mock com.aza.stationmanagement.service.AdministrativeAuditService audit;
  @Mock DeliveryReceiptRepository receiptRepository; @Mock ReceptionDetailRepository detailRepository;
  @Mock SupplierRepository supplierRepository; @Mock StationRepository stationRepository; @Mock TankRepository tankRepository;
  @Mock TankMeasureRepository measureRepository; @Mock StockMovementRepository movementRepository; @Mock AppUserRepository userRepository;

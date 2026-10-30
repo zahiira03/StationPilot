@@ -1,3 +1,4 @@
+<app-alert-notifications />
 <div class="app-shell" [class.app-shell--menu-open]="menuOpen" [class.app-shell--admin]="hasRole('ADMIN')">
   <button class="mobile-backdrop" type="button" aria-label="Fermer le menu" (click)="closeMenu()"></button>
   <aside class="sidebar" aria-label="Navigation principale">
@@ -17,6 +18,7 @@
           <a routerLink="/configuration" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideSettings size="19"></svg><span>Configuration</span></a>
           <a routerLink="/boutique/produits" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucidePackage size="19"></svg><span>Produits boutique</span></a>
           <a routerLink="/utilisateurs" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideUsers size="19"></svg><span>Employés</span></a>
+          <a routerLink="/audit" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideReceiptText size="19"></svg><span>Journal administratif</span></a>
         }
         @if (hasRole('ADMIN', 'OPERATOR')) {
           <a routerLink="/operations/distributions" routerLinkActive="navigation__link--active" class="navigation__link" (click)="closeMenu()"><svg lucideGauge size="19"></svg><span>Distribution carburant</span></a>

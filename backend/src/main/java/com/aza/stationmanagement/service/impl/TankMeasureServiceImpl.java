@@ -45,6 +45,10 @@ public class TankMeasureServiceImpl implements TankMeasureService {
         Tank tank = tankRepository.findWithLockById(tankId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tank not found with id: " + tankId));
         currentUserService.requireSameStation(tank.getStation().getId());
+        if(!Double.isFinite(dto.getMeasuredStock()) || dto.getMeasuredStock()<0
+            || (dto.getTemperature()!=null && !Double.isFinite(dto.getTemperature()))
+            || (dto.getWaterLevel()!=null && (!Double.isFinite(dto.getWaterLevel()) || dto.getWaterLevel()<0 || dto.getWaterLevel()>dto.getMeasuredStock())))
+            throw new BusinessRuleException("Measure values must be finite and water volume must not exceed measured stock");
         if (dto.getMeasuredStock() > tank.getCapacity())
             throw new BusinessRuleException("Measured stock cannot exceed tank capacity of " + tank.getCapacity() + " L");
         AppUser user = appUserRepository.findById(currentUserService.userId())
@@ -62,6 +66,7 @@ public class TankMeasureServiceImpl implements TankMeasureService {
         measure.setMeasureStatus(TankMeasureStatus.VALID);
         TankMeasure saved = tankMeasureRepository.save(measure);
         alertLifecycleService.detectDiscrepancy(saved);
+        alertLifecycleService.detectEnvironmentalAnomalies(saved);
         return tankMeasureMapper.toResponseDTO(saved);
     }
 
@@ -101,9 +106,9 @@ public class TankMeasureServiceImpl implements TankMeasureService {
         measure.setInvalidatedBy(user);
         measure.setInvalidationReason(reason.trim());
         TankMeasure saved = tankMeasureRepository.save(measure);
-        alertRepository.findFirstBySourceMeasureIdAndAlertStatusIn(
+        alertRepository.findAllBySourceMeasureIdAndAlertStatusIn(
                         measureId, EnumSet.of(AlertStatus.OPEN, AlertStatus.ACKNOWLEDGED))
-                .ifPresent(alert -> resolveInvalidMeasureAlert(alert, user));
+                .forEach(alert -> resolveInvalidMeasureAlert(alert, user));
         return tankMeasureMapper.toResponseDTO(saved);
     }
 
@@ -111,7 +116,7 @@ public class TankMeasureServiceImpl implements TankMeasureService {
         alert.setAlertStatus(AlertStatus.RESOLVED);
         alert.setResolvedAt(LocalDateTime.now());
         alert.setResolvedBy(user);
-        alert.setResolutionComment("Résolution automatique : mesure source invalidée");
+        alert.setResolutionComment("RÃ©solution automatique : mesure source invalidÃ©e");
         alertRepository.save(alert);
     }
 

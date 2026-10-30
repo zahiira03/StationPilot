@@ -75,6 +75,9 @@ public class AppUser {
     @Column(name = "activated_at")
     private LocalDateTime activatedAt;
 
+    @Column(name="failed_login_attempts", nullable=false)
+    private int failedLoginAttempts;
+
     @Embedded
     private Address address;
 

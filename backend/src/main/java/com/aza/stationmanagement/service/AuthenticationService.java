@@ -19,18 +19,23 @@ public class AuthenticationService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final com.aza.stationmanagement.security.LoginAttemptService loginAttempts;
 
     public LoginResponseDTO login(LoginRequestDTO requestDTO) {
         String username = StringNormalizer
                 .normalizeUsername(requestDTO.username());
 
-        Authentication authentication =
-                authenticationManager.authenticate(
+        Authentication authentication;
+        try { authentication = authenticationManager.authenticate(
                         new UsernamePasswordAuthenticationToken(
                                 username,
                                 requestDTO.password()
                         )
                 );
+        } catch(org.springframework.security.authentication.BadCredentialsException error) {
+            loginAttempts.failed(username);throw error;
+        }
+        loginAttempts.succeeded(username);
 
         String accessToken =
                 jwtService.generateToken(authentication);

@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.config.annotation.authentication.configuration.EnableGlobalAuthentication;
 
+@org.springframework.scheduling.annotation.EnableScheduling
 @SpringBootApplication
 @EnableConfigurationProperties({
         RsaKeysConfig.class,

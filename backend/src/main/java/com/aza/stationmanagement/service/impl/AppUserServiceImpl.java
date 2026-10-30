@@ -47,6 +47,7 @@ public class AppUserServiceImpl implements AppUserService {
     private final SaleRepository saleRepository;
     private final SalePaymentRepository salePaymentRepository;
     private final AppUserAuditRepository auditRepository;
+    private final com.aza.stationmanagement.service.AdministrativeAuditService administrativeAudit;
     private final AppUserMapper appUserMapper;
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUserService;
@@ -54,6 +55,7 @@ public class AppUserServiceImpl implements AppUserService {
     @Override
     @Transactional
     public AppUserResponseDTO create(AppUserCreateDTO requestDTO) {
+        com.aza.stationmanagement.security.PasswordPolicy.validate(requestDTO.getPassword());
         String username = normalizeLowercase(requestDTO.getUsername());
         String email = normalizeLowercase(requestDTO.getEmail());
 
@@ -164,6 +166,7 @@ public class AppUserServiceImpl implements AppUserService {
             appUser.setStation(targetStation);
         }
 
+        appUser.setTokenVersion(appUser.getTokenVersion()+1);
         AppUser saved = appUserRepository.save(appUser);
         audit(saved.getId(), "UPDATED", "Profile information updated");
         return appUserMapper.toResponseDTO(saved);
@@ -188,6 +191,7 @@ public class AppUserServiceImpl implements AppUserService {
         protectLastActiveAdmin(appUser, appUser.getRole(), appUser.getStation().getId(), requestedStatus);
 
         appUser.setUserStatus(requestedStatus);
+        if(requestedStatus==UserStatus.ACTIVE) appUser.setFailedLoginAttempts(0);
         appUser.setTokenVersion(appUser.getTokenVersion() + 1);
         AppUser saved = appUserRepository.save(appUser);
         audit(saved.getId(), "STATUS_CHANGED", "status=" + requestedStatus);
@@ -201,6 +205,7 @@ public class AppUserServiceImpl implements AppUserService {
         if (!passwordEncoder.matches(requestDTO.getCurrentPassword(), appUser.getPassword())) {
             throw new BusinessRuleException("Current password is incorrect");
         }
+        com.aza.stationmanagement.security.PasswordPolicy.validate(requestDTO.getNewPassword());
         appUser.setPassword(passwordEncoder.encode(requestDTO.getNewPassword()));
         appUser.setMustChangePassword(false);
         if (appUser.getActivatedAt() == null) {
@@ -219,6 +224,7 @@ public class AppUserServiceImpl implements AppUserService {
         if (currentUserService.userId().equals(appUserId)) {
             throw new BusinessRuleException("Use the personal password change endpoint for your own account");
         }
+        com.aza.stationmanagement.security.PasswordPolicy.validate(requestDTO.getTemporaryPassword());
         appUser.setPassword(passwordEncoder.encode(requestDTO.getTemporaryPassword()));
         appUser.setMustChangePassword(true);
         appUser.setTokenVersion(appUser.getTokenVersion() + 1);
@@ -325,5 +331,7 @@ public class AppUserServiceImpl implements AppUserService {
         audit.setDetails(details);
         audit.setCreatedAt(LocalDateTime.now());
         auditRepository.save(audit);
+        Long stationId=appUserRepository.findById(targetUserId).map(u->u.getStation().getId()).orElse(currentUserService.stationId());
+        administrativeAudit.record(currentUserService.userId(),stationId,action,"AppUser",targetUserId);
     }
 }

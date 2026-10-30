@@ -96,10 +96,10 @@ public class AlertServiceImpl implements AlertService {
         Alert alert = requireAccessibleAlert(alertId);
         if (alert.getAlertStatus() == AlertStatus.RESOLVED)
             throw new BusinessRuleException("Alert is already resolved");
-        if (alert.getAlertType() != AlertType.STOCK_DISCREPANCY)
+        if (!EnumSet.of(AlertType.STOCK_DISCREPANCY,AlertType.TEMPERATURE_ANOMALY,AlertType.WATER_CONTAMINATION).contains(alert.getAlertType()))
             throw new BusinessRuleException("Stock level alerts are resolved automatically when the stock level changes");
         if (alert.getAlertSeverity() == AlertSeverity.HIGH && !currentUserService.isAdmin())
-            throw new org.springframework.security.access.AccessDeniedException("A high stock discrepancy must be resolved by an administrator");
+            throw new org.springframework.security.access.AccessDeniedException("A high-severity anomaly must be resolved by an administrator");
         alert.setAlertStatus(AlertStatus.RESOLVED);
         alert.setResolvedAt(LocalDateTime.now());
         alert.setResolvedBy(currentUser());

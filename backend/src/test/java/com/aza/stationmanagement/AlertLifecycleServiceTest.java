@@ -19,13 +19,15 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AlertLifecycleServiceTest {
+    @org.mockito.Mock org.springframework.context.ApplicationEventPublisher events;
     @Mock AlertRepository repository;
     @InjectMocks AlertLifecycleService service;
     private Tank tank;
 
     @BeforeEach
     void setUp() {
-        tank = new Tank(); tank.setId(1L); tank.setCode("TK-01");
+        com.aza.stationmanagement.entities.Station station=new com.aza.stationmanagement.entities.Station();station.setId(2L);
+        tank = new Tank();tank.setStation(station); tank.setId(1L); tank.setCode("TK-01");
         tank.setCurrentStock(200); tank.setMinimumOperationalStock(100);
         tank.setCriticalLevel(250); tank.setMinimumAlertLevel(500);
         tank.setAllowedDifferenceThreshold(20);
@@ -82,6 +84,24 @@ class AlertLifecycleServiceTest {
         assertEquals(AlertSeverity.HIGH, alert.getAlertSeverity());
         assertEquals(-50, alert.getObservedValue() - alert.getExpectedValue());
         assertNotNull(alert.getSourceMeasure());
+    }
+
+
+    @Test void detectsTemperatureAndWaterAnomaliesWithCorrectUnits() {
+        TankMeasure measure=measure(1000,1000);measure.setTemperature(65.0);measure.setWaterLevel(25.0);
+        service.detectEnvironmentalAnomalies(measure);
+        ArgumentCaptor<Alert> capture=ArgumentCaptor.forClass(Alert.class);
+        verify(repository,times(4)).save(capture.capture());
+        assertTrue(capture.getAllValues().stream().anyMatch(a->a.getAlertType()==AlertType.TEMPERATURE_ANOMALY && a.getUnit()==Unit.CELSIUS));
+        assertTrue(capture.getAllValues().stream().anyMatch(a->a.getAlertType()==AlertType.WATER_CONTAMINATION && a.getUnit()==Unit.PERCENTAGE));
+        verify(events,times(2)).publishEvent(any(com.aza.stationmanagement.notification.AlertRaised.class));
+    }
+    @Test void doesNotRepeatNotificationForUnchangedActiveAlert() {
+        tank.setStockLevel(TankStockLevel.LOW);
+        Alert existing=new Alert();existing.setId(99L);existing.setAlertSeverity(AlertSeverity.LOW);existing.setAlertStatus(AlertStatus.OPEN);
+        when(repository.findFirstByTankIdAndAlertTypeAndAlertStatusIn(eq(1L),eq(AlertType.LOW_STOCK),any())).thenReturn(Optional.of(existing));
+        service.synchronizeStockLevel(tank);
+        verifyNoInteractions(events);
     }
 
     private TankMeasure measure(double measured, double theoretical) {

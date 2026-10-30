@@ -42,6 +42,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AppUserServiceImplTest {
+    @org.mockito.Mock com.aza.stationmanagement.service.AdministrativeAuditService administrativeAudit;
 
     @Mock AppUserRepository appUserRepository;
     @Mock StationRepository stationRepository;
@@ -59,7 +60,7 @@ class AppUserServiceImplTest {
         AppUserCreateDTO request = createRequest();
         when(stationRepository.findById(2L)).thenReturn(Optional.of(station(2L)));
         when(appUserRepository.nextCodeSequenceValue()).thenReturn(1L);
-        when(passwordEncoder.encode("password1")).thenReturn("encoded-password");
+        when(passwordEncoder.encode("Strong!Pass1")).thenReturn("encoded-password");
         when(appUserMapper.toEntity(request)).thenReturn(new AppUser());
         when(appUserRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -142,10 +143,10 @@ class AppUserServiceImplTest {
         when(appUserRepository.findById(1L)).thenReturn(Optional.of(user));
         when(currentUserService.userId()).thenReturn(1L);
         when(passwordEncoder.matches("oldpassword", user.getPassword())).thenReturn(true);
-        when(passwordEncoder.encode("newpassword")).thenReturn("encoded-newpassword");
+        when(passwordEncoder.encode("New!Password1")).thenReturn("encoded-newpassword");
         AppUserPasswordUpdateDTO password = new AppUserPasswordUpdateDTO();
         password.setCurrentPassword("oldpassword");
-        password.setNewPassword("newpassword");
+        password.setNewPassword("New!Password1");
         appUserService.changeOwnPassword(password);
         assertThat(user.getPassword()).isEqualTo("encoded-newpassword");
 
@@ -180,7 +181,7 @@ class AppUserServiceImplTest {
     private AppUserCreateDTO createRequest() {
         AppUserCreateDTO request = new AppUserCreateDTO();
         request.setFirstName(" Alice "); request.setLastName(" Smith ");
-        request.setUsername(" Alice "); request.setEmail(" Alice@Example.COM "); request.setPassword("password1");
+        request.setUsername(" Alice "); request.setEmail(" Alice@Example.COM "); request.setPassword("Strong!Pass1");
         request.setRole(RoleType.OPERATOR); request.setStationId(2L);
         return request;
     }

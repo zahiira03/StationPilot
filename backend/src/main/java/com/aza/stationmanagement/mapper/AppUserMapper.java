@@ -10,6 +10,7 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface AppUserMapper {
 
+    @Mapping(target = "failedLoginAttempts", ignore = true)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "code", ignore = true)
     @Mapping(target = "password", ignore = true)

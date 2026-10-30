@@ -1,3 +1,4 @@
+import { passwordPolicy } from '../../../core/auth/password-policy';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import {
@@ -37,7 +38,7 @@ export class ChangePassword {
       nonNullable: true,
       validators: [
         Validators.required,
-        Validators.minLength(8)
+        Validators.minLength(8), passwordPolicy
       ]
     }),
     confirmPassword: new FormControl('', {

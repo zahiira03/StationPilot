@@ -20,6 +20,31 @@ public class AlertLifecycleService {
             AlertType.STOCK_UNAVAILABLE, AlertType.STOCK_EMPTY);
 
     private final AlertRepository alertRepository;
+    private final org.springframework.context.ApplicationEventPublisher events;
+    @org.springframework.beans.factory.annotation.Value("${app.tank.min-temperature-celsius:-5}") private double minimumTemperature=-5;
+    @org.springframework.beans.factory.annotation.Value("${app.tank.max-temperature-celsius:40}") private double maximumTemperature=40;
+    @org.springframework.beans.factory.annotation.Value("${app.tank.water-contamination-threshold-percent:1}") private double maximumWaterPercent=1;
+
+    public void detectEnvironmentalAnomalies(com.aza.stationmanagement.entities.TankMeasure measure) {
+        Tank tank=measure.getTank();
+        Double temperature=measure.getTemperature();
+        if(temperature!=null && (temperature<minimumTemperature || temperature>maximumTemperature)) {
+            double expected=temperature<minimumTemperature?minimumTemperature:maximumTemperature;
+            Alert alert=upsert(tank,AlertType.TEMPERATURE_ANOMALY,Math.abs(temperature-expected)>10?AlertSeverity.HIGH:AlertSeverity.MEDIUM,
+                temperature,expected,"TempÃ©rature anormale","TempÃ©rature hors plage dans la cuve "+tank.getCode()+" : "+temperature+" Â°C.");
+            alert.setUnit(Unit.CELSIUS);alert.setSourceMeasure(measure);alertRepository.save(alert);
+        }
+        Double water=measure.getWaterLevel();
+        if(water!=null && measure.getMeasuredStock()>0) {
+            double percent=100*water/measure.getMeasuredStock();
+            if(percent>maximumWaterPercent) {
+                Alert alert=upsert(tank,AlertType.WATER_CONTAMINATION,AlertSeverity.HIGH,percent,maximumWaterPercent,
+                    "PrÃ©sence d'eau anormale","Eau dÃ©tectÃ©e dans la cuve "+tank.getCode()+" : "+Math.round(percent*100)/100.0+" %.");
+                alert.setUnit(Unit.PERCENTAGE);alert.setSourceMeasure(measure);alertRepository.save(alert);
+            }
+        }
+    }
+
 
     public void synchronizeStockLevel(Tank tank) {
         AlertType requiredType = levelType(tank.getStockLevel());
@@ -28,7 +53,7 @@ public class AlertLifecycleService {
                     if (alert.getAlertType() != requiredType) {
                         alert.setAlertStatus(AlertStatus.RESOLVED);
                         alert.setResolvedAt(LocalDateTime.now());
-                        alert.setResolutionComment("Résolution automatique : changement du niveau de stock");
+                        alert.setResolutionComment("RÃƒÂ©solution automatique : changement du niveau de stock");
                         alertRepository.save(alert);
                     }
                 });
@@ -48,8 +73,8 @@ public class AlertLifecycleService {
         AlertSeverity severity = absoluteDifference > 2 * tank.getAllowedDifferenceThreshold()
                 ? AlertSeverity.HIGH : AlertSeverity.MEDIUM;
         Alert alert = upsert(tank, AlertType.STOCK_DISCREPANCY, severity, measured, theoretical,
-                "Écart de stock détecté",
-                "La cuve " + tank.getCode() + " présente un écart de " + difference + " L entre le stock mesuré et théorique.");
+                "Ãƒâ€°cart de stock dÃƒÂ©tectÃƒÂ©",
+                "La cuve " + tank.getCode() + " prÃƒÂ©sente un ÃƒÂ©cart de " + difference + " L entre le stock mesurÃƒÂ© et thÃƒÂ©orique.");
         alert.setSourceMeasure(measure);
         return alertRepository.save(alert);
     }
@@ -67,6 +92,7 @@ public class AlertLifecycleService {
                     created.setCreatedAt(now);
                     return created;
                 });
+        boolean notify=alert.getId()==null || alert.getAlertSeverity()!=severity;
         alert.setAlertSeverity(severity);
         alert.setTitle(title);
         alert.setMessage(message);
@@ -74,7 +100,9 @@ public class AlertLifecycleService {
         alert.setExpectedValue(expected);
         alert.setUnit(Unit.LITER);
         alert.setLastDetectedAt(now);
-        return alertRepository.save(alert);
+        Alert saved=alertRepository.save(alert);
+        if(notify)events.publishEvent(new com.aza.stationmanagement.notification.AlertRaised(saved.getId(),tank.getStation().getId(),type.name(),severity.name(),title,message));
+        return saved;
     }
 
     private AlertType levelType(TankStockLevel level) {

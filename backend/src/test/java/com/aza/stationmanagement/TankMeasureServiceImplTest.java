@@ -89,8 +89,8 @@ class TankMeasureServiceImplTest {
         when(currentUserService.userId()).thenReturn(3L);
         when(appUserRepository.findById(3L)).thenReturn(Optional.of(user));
         when(measureRepository.save(measure)).thenReturn(measure);
-        when(alertRepository.findFirstBySourceMeasureIdAndAlertStatusIn(eq(5L), any()))
-                .thenReturn(Optional.of(alert));
+        when(alertRepository.findAllBySourceMeasureIdAndAlertStatusIn(eq(5L), any()))
+                .thenReturn(java.util.List.of(alert));
         when(mapper.toResponseDTO(measure)).thenReturn(new TankMeasureResponseDTO());
 
         service.invalidate(2L, 5L, " Erreur de saisie ");

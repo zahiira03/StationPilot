@@ -6,13 +6,15 @@ import {
   LucideReceiptText, LucideUsers, LucideX
 } from '@lucide/angular';
 
+import { AlertNotifications } from '../../alert-notifications';
 import { UserRole } from '../../../core/auth/session-user.model';
+import { AuthService } from '../../../features/auth/services/auth';
 import { TokenStorageService } from '../../../core/auth/token-storage';
 
 @Component({
   selector: 'app-admin-layout',
   imports: [
-    RouterLink, RouterLinkActive, RouterOutlet, LucideBell, LucideBuilding2,
+    AlertNotifications, RouterLink, RouterLinkActive, RouterOutlet, LucideBell, LucideBuilding2,
     LucideChevronDown, LucideSettings, LucideGauge, LucideLayoutDashboard,
     LucideLogOut, LucideMenu, LucidePackage, LucideReceiptText,
     LucideUsers, LucideX
@@ -22,6 +24,7 @@ import { TokenStorageService } from '../../../core/auth/token-storage';
 })
 export class AdminLayout {
   private readonly tokenStorage = inject(TokenStorageService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   readonly user = this.tokenStorage.getCurrentUser();
@@ -48,7 +51,6 @@ export class AdminLayout {
   toggleMenu(): void { this.menuOpen = !this.menuOpen; }
 
   logout(): void {
-    this.tokenStorage.clear();
-    void this.router.navigate(['/login']);
+    this.auth.logout().subscribe({next:()=>void this.router.navigate(['/login']),error:()=>void this.router.navigate(['/login'])});
   }
 }

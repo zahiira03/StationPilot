@@ -21,12 +21,13 @@ export class TokenStorageService {
 
   getToken(): string | null {
     if (this.isTokenExpired()) {
-      this.clear();
       return null;
     }
 
     return sessionStorage.getItem(this.accessTokenKey);
   }
+
+  hasSession(): boolean { return sessionStorage.getItem(this.accessTokenKey) !== null; }
 
   hasValidToken(): boolean {
     return this.getToken() !== null;

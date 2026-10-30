@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class SupplierServiceImplTest {
+    @org.mockito.Mock com.aza.stationmanagement.service.AdministrativeAuditService audit;
  @Mock SupplierRepository repository; @Mock SupplierMapper mapper; @Mock CurrentUserService currentUser; @InjectMocks SupplierServiceImpl service;
  @Test void adminCreatesActiveSupplierWithNormalizedCode(){ SupplierRequestDTO dto=new SupplierRequestDTO(); dto.setCode(" sup-01 "); dto.setCompanyName(" Fuel Corp "); Supplier entity=new Supplier(); when(mapper.toEntity(dto)).thenReturn(entity); when(repository.save(entity)).thenReturn(entity); when(mapper.toResponseDTO(entity)).thenReturn(new SupplierResponseDTO()); service.create(dto); assertEquals("SUP-01",entity.getCode()); assertEquals(SupplierStatus.ACTIVE,entity.getSupplierStatus()); verify(currentUser).requireAnyRole("ADMIN"); }
  @Test void duplicateSupplierCodeIsRejected(){ SupplierRequestDTO dto=new SupplierRequestDTO(); dto.setCode("SUP-01"); dto.setCompanyName("Fuel Corp"); when(repository.existsByCode("SUP-01")).thenReturn(true); assertThrows(ResourceAlreadyExistsException.class,()->service.create(dto)); }

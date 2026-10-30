@@ -5,6 +5,7 @@ import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { LucideBell, LucideChevronDown, LucideCircleHelp, LucideInfo, LucideLogOut, LucideMonitorCog, LucideShieldCheck, LucideUserRound, LucideX } from '@lucide/angular';
 import { finalize, Subscription } from 'rxjs';
 
+import { AuthService } from '../../../features/auth/services/auth';
 import { TokenStorageService } from '../../../core/auth/token-storage';
 import { CashRegisterSession } from '../../../features/fuel-transactions/models/fuel-transaction.model';
 import { CashRegisterSessionService } from '../../../features/fuel-transactions/services/cash-register-session.service';
@@ -23,6 +24,7 @@ export class CashierLayout implements OnInit, OnDestroy {
   @ViewChild('profileTrigger') private profileTrigger?: ElementRef<HTMLButtonElement>;
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly tokenStorage = inject(TokenStorageService);
+  private readonly auth = inject(AuthService);
   private readonly registerService = inject(CashRegisterSessionService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
@@ -123,7 +125,7 @@ export class CashierLayout implements OnInit, OnDestroy {
       }
     }));
   }
-  logout(): void { this.tokenStorage.clear(); void this.router.navigate(['/login']); }
+  logout(): void { this.auth.logout().subscribe({next:()=>void this.router.navigate(['/login']),error:()=>void this.router.navigate(['/login'])}); }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {

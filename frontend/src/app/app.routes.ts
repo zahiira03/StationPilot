@@ -55,6 +55,7 @@ export const routes: Routes = [
         (component) => component.AdminLayout
       ),
     children: [
+      {path:'audit',canActivate:[roleGuard],data:{roles:['ADMIN']},loadComponent:()=>import('./features/audit/audit').then(c=>c.Audit)},
       {
         path: 'configuration',
         canActivate: [roleGuard],

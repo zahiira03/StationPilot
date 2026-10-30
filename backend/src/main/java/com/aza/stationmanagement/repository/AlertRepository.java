@@ -26,5 +26,6 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
     Page<Alert> findAllByTankStationIdAndAlertTypeInAndAlertStatusInOrderByCreatedAtDesc(
             Long stationId, Collection<AlertType> types, Collection<AlertStatus> statuses, Pageable pageable);
     Page<Alert> findAllByTankIdOrderByCreatedAtDesc(Long tankId, Pageable pageable);
+    List<Alert> findAllBySourceMeasureIdAndAlertStatusIn(Long measureId, Collection<AlertStatus> statuses);
     Optional<Alert> findFirstBySourceMeasureIdAndAlertStatusIn(Long measureId, Collection<AlertStatus> statuses);
 }

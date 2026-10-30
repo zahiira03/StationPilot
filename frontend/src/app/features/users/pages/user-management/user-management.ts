@@ -1,3 +1,4 @@
+import { passwordPolicy } from '../../../../core/auth/password-policy';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideUsers, LucideClock3, LucidePlus, LucideSearch } from '@lucide/angular';
@@ -51,7 +52,7 @@ export class UserManagement implements OnInit {
     firstName: new FormControl('', { nonNullable: true, validators: Validators.required }),
     lastName: new FormControl('', { nonNullable: true, validators: Validators.required }),
     username: new FormControl('', { nonNullable: true, validators: Validators.required }),
-    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8)] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8), passwordPolicy] }),
     email: new FormControl('', { nonNullable: true, validators: Validators.email }),
     phone: new FormControl('', { nonNullable: true }),
     role: new FormControl<UserRole>('OPERATOR', { nonNullable: true, validators: Validators.required }),
